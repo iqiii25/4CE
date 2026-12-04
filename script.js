@@ -11,6 +11,80 @@
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (forceMotion) document.documentElement.classList.add("force-motion");
+
+    /* =====================================
+       MODE LITE (otomatis kalau FPS jelek)
+       ?lite=on  -> paksa nyala
+       ?lite=off -> paksa mati
+       ?fps=on   -> tampilkan counter FPS
+    ===================================== */
+
+    const params = new URLSearchParams(location.search);
+    const liteParam = params.get("lite");
+    const root = document.documentElement;
+
+    let lite = false;
+
+    function setLite(on) {
+
+        lite = on;
+        root.classList.toggle("lite", on);
+
+    }
+
+    if (liteParam === "on") setLite(true);
+
+    (function monitorFps() {
+
+        const box = params.get("fps") === "on" ? document.createElement("div") : null;
+
+        if (box) {
+            box.className = "fps-box";
+            document.body.append(box);
+        }
+
+        const start = performance.now();
+        let last = start;
+        let frames = 0;
+        let bad = 0;
+
+        const tick = now => {
+
+            frames++;
+
+            if (now - last >= 1000) {
+
+                const fps = Math.round(frames * 1000 / (now - last));
+
+                frames = 0;
+                last = now;
+
+                if (box) box.textContent = fps + " FPS" + (lite ? " | lite" : "");
+
+                // Abaikan 2,5 detik pertama (animasi intro) dan tab yang di background
+                if (liteParam === null && !lite && now - start > 2500) {
+
+                    if (document.hidden) {
+                        bad = 0;
+                    } else if (fps < 40) {
+                        if (++bad >= 2) setLite(true);
+                    } else {
+                        bad = 0;
+                    }
+
+                }
+
+            }
+
+            const stillWatching = liteParam === null && !lite && now - start < 12000;
+
+            if (box || stillWatching) requestAnimationFrame(tick);
+
+        };
+
+        requestAnimationFrame(tick);
+
+    })();
     const canHover = window.matchMedia("(hover: hover)").matches;
 
     // Scroll anchor dihandle JS (easing sendiri), bukan bawaan browser
@@ -341,6 +415,37 @@
 
         }
 
+        if (lite) {
+
+            autoScrolling = true;
+
+            let finished = false;
+
+            const finish = () => {
+
+                if (finished) return;
+
+                finished = true;
+
+                window.removeEventListener("scrollend", finish);
+                clearTimeout(fallback);
+
+                autoScrolling = false;
+                updateActiveMenu();
+
+                if (onDone) onDone();
+
+            };
+
+            const fallback = setTimeout(finish, 1400);
+
+            window.addEventListener("scrollend", finish);
+            window.scrollTo({ top: y, behavior: "smooth" });
+
+            return;
+
+        }
+
         // Makin jauh makin lama, tapi dibatasi
         const duration = Math.min(1500, Math.max(750, Math.abs(dist) * .7));
         const t0 = performance.now();
@@ -577,6 +682,8 @@
 
         window.addEventListener("pointermove", e => {
 
+            if (lite) return;
+
             mx = e.clientX;
             my = e.clientY;
 
@@ -619,6 +726,8 @@
             };
 
             el.addEventListener("pointermove", e => {
+
+                if (lite) return;
 
                 lastX = e.clientX;
                 lastY = e.clientY;
