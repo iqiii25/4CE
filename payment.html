@@ -354,7 +354,11 @@
 
       packageSelect.addEventListener('change', () => updateSummary(true));
       pricingInputs.forEach(input => input.addEventListener('change', () => updateSummary()));
-      starsInput.addEventListener('input', () => updateSummary());
+      starsInput.addEventListener('input', () => {
+        const value = Number(starsInput.value);
+        if (starsInput.value !== '' && value > 10) starsInput.value = '10';
+        updateSummary();
+      });
       starsInput.addEventListener('blur', () => {
         const value = Number(starsInput.value);
         if (!starsInput.value || value < 1) starsInput.value = '1';
