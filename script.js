@@ -2,7 +2,15 @@
 
     "use strict";
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Buka halaman dengan ?motion=on buat maksa animasi nyala
+    // (berguna kalau OS lu set "reduce motion" tapi pengen lihat animasinya)
+    const forceMotion = new URLSearchParams(location.search).get("motion") === "on";
+
+    const reduceMotion =
+        !forceMotion &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (forceMotion) document.documentElement.classList.add("force-motion");
     const canHover = window.matchMedia("(hover: hover)").matches;
 
     // Scroll anchor dihandle JS (easing sendiri), bukan bawaan browser

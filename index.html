@@ -1481,27 +1481,6 @@ nav a{
 }
 
 
-/* REDUCED MOTION */
-
-@media (prefers-reduced-motion:reduce){
-
-  *,
-  *::before,
-  *::after{
-    animation:none !important;
-    transition-duration:.01ms !important;
-  }
-
-  .reveal{
-    opacity:1;
-    translate:none;
-  }
-
-  html{
-    scroll-behavior:auto;
-  }
-
-}
 
 
 /* =====================================
@@ -1635,14 +1614,6 @@ nav a{
   opacity:1;
 }
 
-@media (prefers-reduced-motion:reduce){
-
-  .reveal .feature{
-    opacity:1;
-    translate:none;
-  }
-
-}
 
 
 /* =====================================
@@ -1769,6 +1740,30 @@ nav.glass.scrolled{
 
 .particles span{
   box-shadow:0 0 6px rgba(124,92,255,.8);
+}
+
+
+/* REDUCED MOTION (bisa dilewati pakai ?motion=on) */
+
+@media (prefers-reduced-motion:reduce){
+
+  :root:not(.force-motion) *,
+  :root:not(.force-motion) *::before,
+  :root:not(.force-motion) *::after{
+    animation:none !important;
+    transition-duration:.01ms !important;
+  }
+
+  :root:not(.force-motion) .reveal,
+  :root:not(.force-motion) .reveal .feature{
+    opacity:1;
+    translate:none;
+  }
+
+  :root:not(.force-motion){
+    scroll-behavior:auto;
+  }
+
 }
 
 </style>
