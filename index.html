@@ -1795,20 +1795,24 @@ nav.glass.scrolled{
   display:none;
 }
 
-.lite .aurora{
-  inset:0;
-  animation:none;
+.lite .aurora,
+.lite .orb-wrap,
+.lite .inti-text > *,
+.lite .w,
+.lite .tier-immortal::before,
+.lite .orb,
+.lite .whatsapp{
+  animation:none !important;
   will-change:auto;
 }
 
-.lite .orb-wrap{
-  animation:orb-in 1.1s cubic-bezier(.2,.8,.2,1) .35s both;
-}
-
-.lite .orb,
-.lite .tier-immortal::before,
-.lite .whatsapp{
-  animation:none;
+.lite .orb-wrap,
+.lite .inti-text > *,
+.lite .w{
+  opacity:1;
+  translate:none;
+  transform:none;
+  filter:none;
 }
 
 .lite nav.glass,
@@ -1821,7 +1825,15 @@ nav.glass.scrolled{
 .lite .card:hover,
 .lite .tier-card:hover,
 .lite .stat:hover{
-  transform:translateY(-8px);
+  transform:none;
+  box-shadow:none;
+}
+
+.lite .card,
+.lite .tier-card,
+.lite .stat,
+.lite .button{
+  transition:none;
 }
 
 </style>

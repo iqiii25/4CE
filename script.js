@@ -30,6 +30,19 @@
         lite = on;
         root.classList.toggle("lite", on);
 
+        if (on) {
+            document.querySelectorAll(".card, .tier-card, .stat").forEach(el => {
+                el.style.removeProperty("--rx");
+                el.style.removeProperty("--ry");
+                el.style.removeProperty("--mx");
+                el.style.removeProperty("--my");
+            });
+
+            document.querySelectorAll(".button").forEach(button => {
+                button.style.removeProperty("translate");
+            });
+        }
+
     }
 
     if (liteParam === "on") setLite(true);
@@ -47,6 +60,8 @@
         let last = start;
         let frames = 0;
         let bad = 0;
+        let activeUntil = start + 10000;
+        let watchRunning = false;
 
         const tick = now => {
 
@@ -61,12 +76,12 @@
 
                 if (box) box.textContent = fps + " FPS" + (lite ? " | lite" : "");
 
-                // Abaikan 2,5 detik pertama (animasi intro) dan tab yang di background
+                // Abaikan intro; aktifkan mode ringan kalau drop terasa saat halaman dipakai.
                 if (liteParam === null && !lite && now - start > 2500) {
 
                     if (document.hidden) {
                         bad = 0;
-                    } else if (fps < 40) {
+                    } else if (fps < 50) {
                         if (++bad >= 2) setLite(true);
                     } else {
                         bad = 0;
@@ -76,13 +91,45 @@
 
             }
 
-            const stillWatching = liteParam === null && !lite && now - start < 12000;
+            const stillWatching =
+                box || (liteParam === null && !lite && !document.hidden && now < activeUntil);
 
-            if (box || stillWatching) requestAnimationFrame(tick);
+            if (stillWatching) {
+                requestAnimationFrame(tick);
+            } else {
+                watchRunning = false;
+            }
 
         };
 
-        requestAnimationFrame(tick);
+        const watchDuringActivity = () => {
+
+            if (liteParam !== null || lite || document.hidden) return;
+
+            activeUntil = performance.now() + 4000;
+
+            if (!watchRunning) {
+                watchRunning = true;
+                last = performance.now();
+                frames = 0;
+                requestAnimationFrame(tick);
+            }
+
+        };
+
+        if (box || (liteParam === null && !lite)) {
+            watchRunning = true;
+            requestAnimationFrame(tick);
+        }
+
+        // Periksa FPS saat ada interaksi, bukan menjalankan loop monitor terus-menerus.
+        ["scroll", "wheel", "pointermove", "keydown", "touchstart"].forEach(eventName => {
+            window.addEventListener(eventName, watchDuringActivity, { passive: true });
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) watchDuringActivity();
+        });
 
     })();
     const canHover = window.matchMedia("(hover: hover)").matches;
