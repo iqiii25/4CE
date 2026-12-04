@@ -5,6 +5,9 @@
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const canHover = window.matchMedia("(hover: hover)").matches;
 
+    // Scroll anchor dihandle JS (easing sendiri), bukan bawaan browser
+    document.documentElement.style.scrollBehavior = "auto";
+
 
     /* =====================================
        WHATSAPP
@@ -69,6 +72,7 @@
         .filter(item => item.section);
 
     let activeItem = null;
+    let autoScrolling = false; // true selama scroll hasil klik menu
 
     function movePill(link) {
 
@@ -93,7 +97,7 @@
 
     function updateActiveMenu() {
 
-        if (!items.length) return;
+        if (!items.length || autoScrolling) return;
 
         let current = items[0];
 
@@ -287,20 +291,314 @@
 
 
     /* =====================================
-       CAHAYA IKUT KURSOR DI CARD
+       SMOOTH SCROLL (klik menu / tombol #)
+    ===================================== */
+
+    const easeInOutQuart = t =>
+        t < .5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+
+    const cancelEvents = ["wheel", "touchstart", "keydown", "mousedown"];
+    let scrollRaf = 0;
+
+    function endAutoScroll() {
+
+        cancelAnimationFrame(scrollRaf);
+        cancelEvents.forEach(ev => window.removeEventListener(ev, stopAutoScroll));
+
+        autoScrolling = false;
+
+        updateActiveMenu();
+
+    }
+
+    // User scroll sendiri di tengah jalan -> animasi berhenti, nggak rebutan
+    function stopAutoScroll() {
+
+        if (autoScrolling) endAutoScroll();
+
+    }
+
+    function smoothScrollTo(targetY, onDone) {
+
+        const maxY = document.documentElement.scrollHeight - window.innerHeight;
+        const y = Math.max(0, Math.min(targetY, maxY));
+        const startY = window.scrollY;
+        const dist = y - startY;
+
+        if (reduceMotion || Math.abs(dist) < 2) {
+
+            window.scrollTo(0, y);
+            if (onDone) onDone();
+            return;
+
+        }
+
+        // Makin jauh makin lama, tapi dibatasi
+        const duration = Math.min(1500, Math.max(750, Math.abs(dist) * .7));
+        const t0 = performance.now();
+
+        autoScrolling = true;
+
+        cancelEvents.forEach(ev =>
+            window.addEventListener(ev, stopAutoScroll, { passive: true })
+        );
+
+        const step = now => {
+
+            const t = Math.min((now - t0) / duration, 1);
+
+            window.scrollTo(0, startY + dist * easeInOutQuart(t));
+
+            if (t < 1) {
+
+                scrollRaf = requestAnimationFrame(step);
+
+            } else {
+
+                endAutoScroll();
+                if (onDone) onDone();
+
+            }
+
+        };
+
+        scrollRaf = requestAnimationFrame(step);
+
+    }
+
+    // Judul section "nyala" sebentar pas scroll-nya nyampe
+    function arrive(target) {
+
+        const el = target.querySelector(".section-head, footer .glass") ||
+            (target.matches("footer") ? target.querySelector(".glass") : null);
+
+        if (!el) return;
+
+        el.classList.remove("arrive");
+        void el.offsetWidth; // restart animasi
+        el.classList.add("arrive");
+
+        setTimeout(() => el.classList.remove("arrive"), 1200);
+
+    }
+
+    document.addEventListener("click", e => {
+
+        const a = e.target.closest('a[href^="#"]');
+
+        if (!a || !a.hash || e.defaultPrevented) return;
+
+        let target = null;
+
+        try {
+            target = document.querySelector(a.hash);
+        } catch (_) {}
+
+        if (!target) return;
+
+        e.preventDefault();
+
+        const offset = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+        const y = target.getBoundingClientRect().top + window.scrollY - offset;
+
+        const item = items.find(i => i.section === target);
+
+        // Pill langsung loncat ke tujuan, nggak nyapu semua menu di jalan
+        if (item) setActive(item);
+
+        history.pushState(null, "", a.hash);
+
+        smoothScrollTo(y, () => arrive(target));
+
+    });
+
+
+    /* =====================================
+       JUDUL HERO MUNCUL KATA PER KATA
+    ===================================== */
+
+    const heroTitle = document.querySelector(".inti-text h1");
+
+    if (heroTitle && !reduceMotion) {
+
+        const frag = document.createDocumentFragment();
+        let i = 0;
+
+        [...heroTitle.childNodes].forEach(node => {
+
+            if (node.nodeType === Node.TEXT_NODE) {
+
+                node.textContent.split(/\s+/).filter(Boolean).forEach(word => {
+
+                    const w = document.createElement("span");
+                    w.className = "w";
+                    w.style.setProperty("--i", i++);
+                    w.textContent = word;
+
+                    frag.append(w, " ");
+
+                });
+
+            } else if (node.nodeType === Node.ELEMENT_NODE) {
+
+                node.classList.add("w");
+                node.style.setProperty("--i", i++);
+
+                frag.append(node, " ");
+
+            }
+
+        });
+
+        heroTitle.replaceChildren(frag);
+
+    }
+
+
+    /* =====================================
+       FITUR DI CARD MUNCUL BERURUTAN
+    ===================================== */
+
+    revealTargets.forEach(el => {
+
+        el.querySelectorAll(".feature").forEach((f, idx) => {
+            f.style.setProperty("--i", idx);
+        });
+
+    });
+
+
+    /* =====================================
+       PARTIKEL MELAYANG
+    ===================================== */
+
+    if (!reduceMotion) {
+
+        const wrap = document.createElement("div");
+        wrap.className = "particles";
+
+        const rand = (min, max) => min + Math.random() * (max - min);
+
+        for (let n = 0; n < 26; n++) {
+
+            const p = document.createElement("span");
+            const dur = rand(14, 28);
+
+            p.style.left = rand(0, 100) + "%";
+            p.style.width = p.style.height = rand(2, 5) + "px";
+            p.style.setProperty("--dur", dur + "s");
+            p.style.setProperty("--delay", -rand(0, dur) + "s"); // mulai di posisi acak
+            p.style.setProperty("--dx", rand(-60, 60) + "px");
+            p.style.setProperty("--o", rand(.3, .8).toFixed(2));
+
+            wrap.append(p);
+
+        }
+
+        document.body.prepend(wrap);
+
+    }
+
+
+    /* =====================================
+       INTERAKSI KURSOR (desktop aja)
+       glow ngikutin mouse, orb parallax,
+       tilt 3D di card, tombol magnetik
     ===================================== */
 
     if (canHover && !reduceMotion) {
 
+        const glow = document.createElement("div");
+        glow.className = "cursor-glow";
+        document.body.append(glow);
+
+        const orbGlass = document.querySelector(".orb-glass");
+
+        let mx = window.innerWidth / 2;
+        let my = window.innerHeight / 2;
+        let gx = mx, gy = my;
+        let ox = 0, oy = 0;
+
+        window.addEventListener("pointermove", e => {
+
+            mx = e.clientX;
+            my = e.clientY;
+
+            glow.classList.add("on");
+
+        }, { passive: true });
+
+        document.addEventListener("pointerleave", () => glow.classList.remove("on"));
+
+        const loop = () => {
+
+            // lerp: gerak nyusul pelan, bukan loncat
+            gx += (mx - gx) * .12;
+            gy += (my - gy) * .12;
+
+            glow.style.transform =
+                `translate3d(${gx}px, ${gy}px, 0) translate(-50%, -50%)`;
+
+            if (orbGlass) {
+
+                const tx = (mx / window.innerWidth - .5) * 2;
+                const ty = (my / window.innerHeight - .5) * 2;
+
+                ox += (tx * 14 - ox) * .08;
+                oy += (ty * 14 - oy) * .08;
+
+                orbGlass.style.translate = `${ox.toFixed(2)}px ${oy.toFixed(2)}px`;
+
+            }
+
+            requestAnimationFrame(loop);
+
+        };
+
+        requestAnimationFrame(loop);
+
+
+        // Cahaya + tilt 3D di card
         document.querySelectorAll(".card, .tier-card, .stat").forEach(el => {
 
             el.addEventListener("pointermove", e => {
 
                 const rect = el.getBoundingClientRect();
+                const px = (e.clientX - rect.left) / rect.width;
+                const py = (e.clientY - rect.top) / rect.height;
 
                 el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
                 el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+                el.style.setProperty("--ry", `${((px - .5) * 8).toFixed(2)}deg`);
+                el.style.setProperty("--rx", `${((.5 - py) * 8).toFixed(2)}deg`);
 
+            });
+
+            el.addEventListener("pointerleave", () => {
+
+                el.style.removeProperty("--rx");
+                el.style.removeProperty("--ry");
+
+            });
+
+        });
+
+
+        // Tombol ketarik dikit ke arah kursor
+        document.querySelectorAll(".button").forEach(btn => {
+
+            btn.addEventListener("pointermove", e => {
+
+                const r = btn.getBoundingClientRect();
+                const dx = e.clientX - (r.left + r.width / 2);
+                const dy = e.clientY - (r.top + r.height / 2);
+
+                btn.style.translate = `${dx * .18}px ${dy * .25}px`;
+
+            });
+
+            btn.addEventListener("pointerleave", () => {
+                btn.style.translate = "";
             });
 
         });
