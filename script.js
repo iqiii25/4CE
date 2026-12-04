@@ -142,10 +142,9 @@
        WHATSAPP
     ===================================== */
 
-    const WA_NUMBER = "6283184140131";
+    const WA_LINK = "https://wa.me/message/SXNUMIQEDR6JE1?src=qr";
 
-    const waLink = (text = "Halo Admin, Saya ingin order Jasa Joki Rank") =>
-        `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+    const waLink = () => WA_LINK;
 
     const openInNewTab = el => {
         el.target = "_blank";
