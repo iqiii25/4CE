@@ -1,271 +1,310 @@
-const navbar = document.querySelector("nav");
+(() => {
 
-window.addEventListener("scroll", () => {
+    "use strict";
 
-    if (window.scrollY > 40) {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const canHover = window.matchMedia("(hover: hover)").matches;
 
-        navbar.style.boxShadow =
-            "0 20px 45px -15px rgba(0,0,0,.55)";
 
-        navbar.style.opacity = "1";
-        navbar.style.visibility = "visible";
+    /* =====================================
+       WHATSAPP
+    ===================================== */
 
-    } else {
+    const WA_NUMBER = "6283184140131";
 
-        navbar.style.boxShadow = "none";
+    const waLink = (text = "Halo Admin, Saya ingin order Jasa Joki Rank") =>
+        `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
 
-        navbar.style.opacity = "1";
-        navbar.style.visibility = "visible";
+    const openInNewTab = el => {
+        el.target = "_blank";
+        el.rel = "noopener noreferrer";
+    };
+
+    // Tombol "Pesan Sekarang" -> chat WA bawa nama paketnya
+    document.querySelectorAll('.button[href="#"]').forEach(button => {
+
+        const title = button
+            .closest(".card")
+            ?.querySelector("h3")
+            ?.textContent.trim();
+
+        button.href = waLink(
+            title ? `Halo Admin, Saya ingin order ${title}` : undefined
+        );
+
+        openInNewTab(button);
+
+    });
+
+    const wa = document.querySelector(".whatsapp");
+
+    if (wa) {
+        wa.href = waLink();
+        openInNewTab(wa);
+    }
+
+
+    /* =====================================
+       NAVBAR: shadow, progress bar,
+       pill yang geser ke menu aktif
+    ===================================== */
+
+    const navbar = document.querySelector("nav");
+    const navList = navbar.querySelector("ul");
+
+    const progress = document.createElement("div");
+    progress.className = "scroll-progress";
+    document.body.append(progress);
+
+    const pill = document.createElement("span");
+    pill.className = "nav-pill";
+    navList.prepend(pill);
+
+    // Pasangan link <-> section dibaca dari href, jadi nggak perlu daftar id manual
+    const items = [...navbar.querySelectorAll('a[href^="#"]')]
+        .map(link => ({
+            link,
+            section: document.querySelector(link.hash)
+        }))
+        .filter(item => item.section);
+
+    let activeItem = null;
+
+    function movePill(link) {
+
+        pill.style.width = link.offsetWidth + "px";
+        pill.style.transform = `translateX(${link.offsetLeft}px)`;
 
     }
 
-});
+    function setActive(item) {
 
+        if (!item || item === activeItem) return;
 
-const cards = document.querySelectorAll(".card");
+        activeItem = item;
 
-const observer = new IntersectionObserver(entries => {
+        items.forEach(i => {
+            i.link.classList.toggle("active", i === item);
+        });
 
-    entries.forEach(entry => {
+        movePill(item.link);
 
-        if (entry.isIntersecting) {
+    }
 
-            entry.target.style.opacity = "1";
-            entry.target.style.transform = "translateY(0)";
+    function updateActiveMenu() {
 
-            observer.unobserve(entry.target);
+        if (!items.length) return;
 
-        }
+        let current = items[0];
 
-    });
+        const scrollPosition = window.scrollY + 180;
 
-}, {
-    threshold: .15
-});
+        items.forEach(item => {
 
-
-cards.forEach(card => {
-
-    card.style.opacity = "0";
-    card.style.transform = "translateY(50px)";
-    card.style.transition = ".6s";
-
-    observer.observe(card);
-
-});
-
-
-const counters = document.querySelectorAll(".stat h2");
-
-const counterObserver = new IntersectionObserver(entries => {
-
-    entries.forEach(entry => {
-
-        if (!entry.isIntersecting) return;
-
-        const counter = entry.target;
-
-        const text = counter.innerText.trim();
-
-        const match = text.match(/^(\d+)([+%])$/);
-
-        if (!match) {
-
-            counterObserver.unobserve(counter);
-
-            return;
-
-        }
-
-        const target = parseInt(match[1]);
-
-        const symbol = match[2];
-
-        let current = 0;
-
-        const update = () => {
-
-            const increment = Math.ceil(target / 80);
-
-            current += increment;
-
-            if (current > target) {
-
-                current = target;
-
+            if (scrollPosition >= item.section.offsetTop) {
+                current = item;
             }
-
-            counter.innerText = current + symbol;
-
-            if (current < target) {
-
-                requestAnimationFrame(update);
-
-            }
-
-        };
-
-        update();
-
-        counterObserver.unobserve(counter);
-
-    });
-
-});
-
-
-counters.forEach(counter => {
-
-    counterObserver.observe(counter);
-
-});
-
-
-const waLink =
-    "https://wa.me/6283184140131?text=Halo%20Admin,%20Saya%20ingin%20order%20Jasa%20Joki%20Rank";
-
-
-const wa = document.querySelector(".whatsapp");
-
-if (wa) {
-
-    wa.addEventListener("click", function(e) {
-
-        e.preventDefault();
-
-        window.open(
-            waLink,
-            "_blank"
-        );
-
-    });
-
-}
-
-
-document.querySelectorAll(".button").forEach(button => {
-
-    button.addEventListener("click", function(e) {
-
-        const href = this.getAttribute("href");
-
-        if (
-            href &&
-            href.startsWith("#") &&
-            href !== "#"
-        ) {
-
-            return;
-
-        }
-
-        e.preventDefault();
-
-        window.open(
-            waLink,
-            "_blank"
-        );
-
-    });
-
-});
-
-
-const sections = document.querySelectorAll(
-    "#home, #layanan, #harga, #testimoni, #kontak"
-);
-
-const navLinks = document.querySelectorAll("nav a");
-
-
-navLinks.forEach(link => {
-
-    link.addEventListener("click", e => {
-
-        const targetId = link.getAttribute("href");
-
-        if (!targetId || !targetId.startsWith("#")) return;
-
-        const target = document.querySelector(targetId);
-
-        if (!target) return;
-
-        e.preventDefault();
-
-        const navHeight = 120;
-
-        const targetPosition =
-            target.getBoundingClientRect().top +
-            window.scrollY -
-            navHeight;
-
-        window.scrollTo({
-
-            top: targetPosition,
-            behavior: "smooth"
 
         });
 
+        // Mentok bawah (footer) -> tetap tandai menu terakhir
+        const atBottom =
+            window.innerHeight + window.scrollY >=
+            document.documentElement.scrollHeight - 10;
+
+        if (atBottom) current = items[items.length - 1];
+
+        setActive(current);
+
+    }
+
+    let ticking = false;
+
+    function onScroll() {
+
+        if (ticking) return;
+
+        ticking = true;
+
+        requestAnimationFrame(() => {
+
+            const y = window.scrollY;
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+
+            navbar.classList.toggle("scrolled", y > 40);
+
+            progress.style.transform = `scaleX(${max > 0 ? Math.min(y / max, 1) : 0})`;
+
+            updateActiveMenu();
+
+            ticking = false;
+
+        });
+
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    window.addEventListener("resize", () => {
+
+        if (activeItem) movePill(activeItem.link);
+
     });
 
-});
+    function initNav() {
+
+        updateActiveMenu();
+        onScroll();
+
+        // Posisi awal pill tanpa animasi, baru aktifkan transisi
+        if (activeItem) movePill(activeItem.link);
+
+        requestAnimationFrame(() => pill.classList.add("ready"));
+
+    }
+
+    // Tunggu font kebaca biar lebar link akurat
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(initNav);
+    } else {
+        window.addEventListener("load", initNav);
+    }
 
 
-function activeMenu() {
+    /* =====================================
+       REVEAL SAAT SCROLL
+       (.reveal + .visible diatur di CSS)
+    ===================================== */
 
-    let current = "home";
+    const revealTargets = document.querySelectorAll(
+        ".reveal, .section-head, .stat, footer .glass"
+    );
 
-    const scrollPosition =
-        window.scrollY + 180;
+    revealTargets.forEach(el => el.classList.add("reveal"));
 
-    sections.forEach(section => {
+    if ("IntersectionObserver" in window) {
 
-        if (
-            scrollPosition >= section.offsetTop
-        ) {
+        const revealObserver = new IntersectionObserver(entries => {
 
-            current = section.id;
+            // Elemen yang muncul barengan dikasih jeda berurutan
+            entries
+                .filter(entry => entry.isIntersecting)
+                .forEach((entry, i) => {
 
-        }
+                    entry.target.style.setProperty("--d", `${Math.min(i, 5) * 0.1}s`);
+                    entry.target.classList.add("visible");
 
-    });
+                    revealObserver.unobserve(entry.target);
 
+                });
 
-    if (
-        window.innerHeight +
-        window.scrollY >=
-        document.documentElement.scrollHeight - 10
-    ) {
+        }, {
+            threshold: .15,
+            rootMargin: "0px 0px -6% 0px"
+        });
 
-        current = "kontak";
+        revealTargets.forEach(el => revealObserver.observe(el));
+
+    } else {
+
+        revealTargets.forEach(el => el.classList.add("visible"));
 
     }
 
 
-    navLinks.forEach(link => {
+    /* =====================================
+       COUNTER ANGKA STATISTIK
+       (cuma yang formatnya 123, 123+, 99%)
+    ===================================== */
 
-        link.classList.remove("active");
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
 
-        if (
-            link.getAttribute("href") ===
-            "#" + current
-        ) {
+    function runCounter(el, target, suffix) {
 
-            link.classList.add("active");
+        const duration = 1800;
+        const start = performance.now();
 
-        }
+        const frame = now => {
+
+            const t = Math.min((now - start) / duration, 1);
+
+            el.textContent =
+                Math.round(target * easeOutCubic(t)).toLocaleString("id-ID") + suffix;
+
+            if (t < 1) requestAnimationFrame(frame);
+
+        };
+
+        requestAnimationFrame(frame);
+
+    }
+
+    const counters = new Map();
+
+    document.querySelectorAll(".stat h2").forEach(el => {
+
+        const match = el.textContent.trim().match(/^(\d+)([+%]?)$/);
+
+        if (!match) return; // "24/7" dan "5★" dibiarin apa adanya
+
+        counters.set(el, {
+            target: parseInt(match[1], 10),
+            suffix: match[2]
+        });
+
+        // Mulai dari 0 supaya nggak "loncat" dari angka akhir
+        if (!reduceMotion) el.textContent = "0" + match[2];
 
     });
 
-}
+    if (!reduceMotion && "IntersectionObserver" in window) {
+
+        const counterObserver = new IntersectionObserver(entries => {
+
+            entries.forEach(entry => {
+
+                if (!entry.isIntersecting) return;
+
+                const { target, suffix } = counters.get(entry.target);
+
+                runCounter(entry.target, target, suffix);
+
+                counterObserver.unobserve(entry.target);
+
+            });
+
+        }, { threshold: .6 });
+
+        counters.forEach((_, el) => counterObserver.observe(el));
+
+    } else {
+
+        counters.forEach(({ target, suffix }, el) => {
+            el.textContent = target.toLocaleString("id-ID") + suffix;
+        });
+
+    }
 
 
-window.addEventListener(
-    "scroll",
-    activeMenu
-);
+    /* =====================================
+       CAHAYA IKUT KURSOR DI CARD
+    ===================================== */
 
-window.addEventListener(
-    "load",
-    activeMenu
-);
+    if (canHover && !reduceMotion) {
+
+        document.querySelectorAll(".card, .tier-card, .stat").forEach(el => {
+
+            el.addEventListener("pointermove", e => {
+
+                const rect = el.getBoundingClientRect();
+
+                el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+                el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+
+            });
+
+        });
+
+    }
+
+})();
