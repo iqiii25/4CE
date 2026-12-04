@@ -328,25 +328,25 @@
         const perStar = selectedPricing() === 'per-star';
         starsField.hidden = !perStar;
         starsInput.required = perStar;
-        starsInput.max = '10';
-        document.querySelector('#stars-hint').textContent = `Masukkan 1–10 bintang. Tarif ${formatMoney(selected.perStar)} per bintang.`;
+        starsInput.max = String(selected.bundleStars);
+        document.querySelector('#stars-hint').textContent = `Masukkan 1–${selected.bundleStars} bintang untuk paket ini. Tarif ${formatMoney(selected.perStar)} per bintang.`;
 
         const rawStars = starsInput.value;
         const parsedStars = Number(rawStars);
-        const validStarCount = rawStars !== '' && Number.isInteger(parsedStars) && parsedStars >= 1 && parsedStars <= 10;
+        const validStarCount = rawStars !== '' && Number.isInteger(parsedStars) && parsedStars >= 1 && parsedStars <= selected.bundleStars;
         const quantity = validStarCount ? parsedStars : 0;
         const total = perStar ? (validStarCount ? selected.perStar * quantity : null) : packageTotal;
         document.querySelector('#summary-package').textContent = selected.name;
         document.querySelector('#summary-mode').textContent = perStar
           ? validStarCount
             ? `${quantity} bintang × ${formatMoney(selected.perStar)} / bintang`
-            : 'Masukkan jumlah 1–10 bintang'
+            : `Masukkan jumlah 1–${selected.bundleStars} bintang`
           : `Paket penuh • ${selected.bundleStars} bintang`;
         document.querySelector('#total').textContent = total === null ? '—' : formatMoney(total);
         document.querySelector('#total-note').textContent = perStar
           ? validStarCount
             ? 'Total dihitung dari jumlah bintang × tarif di pricelist.'
-            : 'Jumlah bintang harus antara 1 sampai 10.'
+            : `Jumlah bintang harus antara 1 sampai ${selected.bundleStars}.`
           : selected.fixedListed
             ? 'Total mengikuti harga paket yang tercantum di pricelist.'
             : 'Total paket penuh dihitung dari jumlah bintang pada pricelist × tarif per bintang.';
@@ -356,13 +356,17 @@
       pricingInputs.forEach(input => input.addEventListener('change', () => updateSummary()));
       starsInput.addEventListener('input', () => {
         const value = Number(starsInput.value);
-        if (starsInput.value !== '' && value > 10) starsInput.value = '10';
+        const selected = packages[packageSelect.value];
+        if (starsInput.value !== '' && value > selected.bundleStars) {
+          starsInput.value = String(selected.bundleStars);
+        }
         updateSummary();
       });
       starsInput.addEventListener('blur', () => {
         const value = Number(starsInput.value);
+        const selected = packages[packageSelect.value];
         if (!starsInput.value || value < 1) starsInput.value = '1';
-        else if (value > 10) starsInput.value = '10';
+        else if (value > selected.bundleStars) starsInput.value = String(selected.bundleStars);
         updateSummary();
       });
       document.querySelector('#qris-image').addEventListener('load', event => {
@@ -386,7 +390,9 @@
 
         const selected = packages[packageSelect.value];
         const perStar = selectedPricing() === 'per-star';
-        const quantity = perStar ? Number(starsInput.value) : selected.bundleStars;
+        const quantity = perStar
+          ? Math.min(selected.bundleStars, Math.max(1, Number(starsInput.value)))
+          : selected.bundleStars;
         const packageTotal = Number.isFinite(selected.fixed) ? selected.fixed : selected.perStar * selected.bundleStars;
         const total = perStar ? selected.perStar * quantity : packageTotal;
         const name = document.querySelector('#player-name').value.trim();
