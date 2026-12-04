@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Checkout jasa joki rank 4CE. Pilih paket, hitung total, lalu konfirmasi pembayaran QRIS melalui WhatsApp.">
+  <meta name="theme-color" content="#0a0b1a">
+  <title>Checkout Pembayaran | 4CE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0b1a;
+      --surface: rgba(255,255,255,.055);
+      --surface-strong: rgba(255,255,255,.085);
+      --border: rgba(255,255,255,.14);
+      --text: #f4f5fb;
+      --muted: #9a9fbd;
+      --violet: #7c5cff;
+      --cyan: #22d3ee;
+      --green: #25d366;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { min-height: 100%; background: var(--bg); }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--text);
+      background:
+        radial-gradient(650px 500px at 8% -8%, rgba(124,92,255,.25), transparent 62%),
+        radial-gradient(600px 480px at 95% 12%, rgba(34,211,238,.15), transparent 62%),
+        linear-gradient(180deg, #0a0b1a, #0f0a24);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    a { color: inherit; }
+    button, input, select { font: inherit; }
+    .shell { width: min(1080px, calc(100% - 36px)); margin-inline: auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .brand { display: inline-flex; align-items: center; text-decoration: none; }
+    .brand img { display: block; width: 66px; height: auto; }
+    .back-link { color: var(--muted); font-size: 14px; text-decoration: none; }
+    .back-link:hover { color: var(--text); }
+
+    .intro { padding: 58px 0 30px; text-align: center; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); content: ''; }
+    h1, h2, h3, .amount { font-family: 'Space Grotesk', sans-serif; }
+    h1 { margin: 0; font-size: clamp(34px, 6vw, 52px); line-height: 1.08; letter-spacing: -.04em; }
+    .intro p { max-width: 570px; margin: 16px auto 0; color: var(--muted); line-height: 1.7; }
+
+    .checkout-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr); gap: 22px; align-items: start; padding: 18px 0 68px; }
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: var(--surface);
+      box-shadow: 0 18px 44px -28px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08) inset;
+    }
+    .form-panel { padding: clamp(20px, 4vw, 32px); }
+    .summary-panel { position: sticky; top: 20px; overflow: hidden; }
+    .summary-main { padding: 26px; }
+    .panel-title { margin: 0 0 6px; font-size: 21px; }
+    .panel-subtitle { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    .field { margin-top: 19px; }
+    .field label, .field-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+    .field-hint { display: block; margin-top: 7px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    input, select {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 12px;
+      outline: none;
+      padding: 0 14px;
+      color: var(--text);
+      background: rgba(8,9,23,.68);
+    }
+    input:focus, select:focus { border-color: rgba(34,211,238,.72); box-shadow: 0 0 0 3px rgba(34,211,238,.1); }
+    select option { color: var(--text); background: #111329; }
+    input[type="number"] { appearance: textfield; }
+
+    .price-choice { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; min-width: 0; margin-inline: 0; border: 0; padding: 0; }
+    .price-choice[hidden], .field[hidden] { display: none; }
+    .price-option { position: relative; }
+    .price-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .price-option span {
+      display: flex;
+      min-height: 76px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 14px;
+      padding: 12px;
+      color: var(--muted);
+      background: rgba(8,9,23,.55);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .price-option strong { color: var(--text); font-size: 13px; }
+    .price-option input:checked + span { border-color: rgba(124,92,255,.9); background: rgba(124,92,255,.14); }
+    .price-option input:focus-visible + span { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+    .method-card { display: flex; align-items: center; gap: 13px; border: 1px solid rgba(124,92,255,.55); border-radius: 14px; padding: 14px; background: rgba(124,92,255,.1); }
+    .method-icon { display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; border-radius: 12px; background: rgba(255,255,255,.1); font-size: 20px; }
+    .method-card strong { display: block; font-size: 14px; }
+    .method-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+
+    .summary-kicker { margin: 0 0 14px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .summary-package { margin: 0; font-size: 20px; }
+    .summary-mode { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+    .divider { height: 1px; margin: 22px 0; background: rgba(255,255,255,.1); }
+    .total-row { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+    .total-row span { color: var(--muted); font-size: 13px; }
+    .amount { color: #fff; font-size: clamp(25px, 4vw, 32px); font-weight: 700; letter-spacing: -.04em; text-align: right; }
+    .total-note { margin: 9px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+
+    .qris-area { display: flex; flex-direction: column; align-items: center; padding: 20px 26px 24px; border-top: 1px solid rgba(255,255,255,.08); background: rgba(0,0,0,.12); }
+    .qris-area h3 { width: min(100%, 360px); margin: 0 auto 14px; font-size: 15px; }
+    .qris-image { display: block; width: min(100%, 360px); height: auto; aspect-ratio: 1136 / 1600; margin: 0 auto; border: 1px solid rgba(255,255,255,.16); border-radius: 14px; object-fit: contain; object-position: center; background: #fff; box-shadow: 0 16px 36px -22px rgba(0,0,0,.8); }
+    .qris-placeholder { display: grid; width: min(100%, 360px); aspect-ratio: 1136 / 1600; margin: 0 auto; place-content: center; gap: 8px; border: 1px dashed rgba(255,255,255,.25); border-radius: 14px; padding: 20px; color: var(--muted); text-align: center; background: rgba(255,255,255,.025); }
+    .qris-placeholder strong { color: var(--text); font-size: 14px; }
+    .qris-placeholder span { font-size: 12px; line-height: 1.6; }
+    .qris-note { max-width: 360px; margin: 12px auto 0; color: var(--muted); font-size: 11px; line-height: 1.6; text-align: center; }
+
+    .submit-button {
+      display: flex;
+      width: 100%;
+      min-height: 52px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-top: 24px;
+      border: 0;
+      border-radius: 14px;
+      color: #07130c;
+      background: linear-gradient(120deg, #83ffc0, var(--green));
+      cursor: pointer;
+      font-weight: 800;
+      text-decoration: none;
+      transition: transform .2s ease, filter .2s ease;
+    }
+    .submit-button:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .secure-note { display: flex; gap: 8px; margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .footnote { padding: 0 0 30px; color: var(--muted); font-size: 11px; text-align: center; }
+    .footnote a { color: var(--muted); }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 560px); }
+      .intro { padding: 42px 0 23px; }
+      .checkout-grid { grid-template-columns: 1fr; gap: 16px; padding-top: 10px; }
+      .summary-panel { position: static; }
+      .summary-main { padding: 22px; }
+      .qris-area { padding-inline: 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell topbar">
+    <a class="brand" href="index.html" aria-label="4CE - kembali ke beranda"><img src="image/logo.png" alt="4CE"></a>
+    <a class="back-link" href="index.html#price">← Kembali ke harga</a>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="eyebrow">Checkout 4CE</div>
+      <h1 id="page-title">Amankan order kamu.</h1>
+      <p>Pilih layanan dan hitung totalnya. Admin akan mengonfirmasi detail order lewat WhatsApp sebelum kamu menyelesaikan pembayaran QRIS.</p>
+    </section>
+
+    <form id="checkout-form" class="checkout-grid">
+      <section class="panel form-panel" aria-labelledby="order-title">
+        <h2 class="panel-title" id="order-title">Detail order</h2>
+        <p class="panel-subtitle">Isi data yang diperlukan agar admin bisa mencocokkan order dan progres akunmu.</p>
+
+        <div class="field">
+          <label for="package">Paket joki</label>
+          <select id="package" name="package" required>
+            <option value="gm-epic">Grandmaster → Epic</option>
+            <option value="epic-legend">Epic → Legend</option>
+            <option value="legend-mythic">Legend → Mythic</option>
+            <option value="mythic-honor">Mythic → Mythical Honor</option>
+            <option value="honor-glory">Mythical Honor → Mythical Glory</option>
+            <option value="glory-immortal">Mythical Glory → Mythical Immortal</option>
+          </select>
+        </div>
+
+        <fieldset class="field price-choice" id="price-choice" aria-label="Pilih skema harga">
+          <label class="price-option">
+            <input type="radio" name="pricing" value="package" checked>
+            <span><strong id="package-mode-label">Paket penuh</strong><span id="package-price-label">Rp20.000</span></span>
+          </label>
+          <label class="price-option">
+            <input type="radio" name="pricing" value="per-star">
+            <span><strong>Per bintang</strong><span id="star-price-label">Rp2.000 / bintang</span></span>
+          </label>
+        </fieldset>
+
+        <div class="field" id="stars-field" hidden>
+          <label for="stars">Jumlah bintang yang ingin dinaikkan</label>
+          <input id="stars" name="stars" type="number" min="1" max="100" step="1" value="10" inputmode="numeric">
+          <small class="field-hint" id="stars-hint">Tarif dihitung sesuai jumlah bintang.</small>
+        </div>
+
+        <div class="field">
+          <label for="player-name">Nama / nickname</label>
+          <input id="player-name" name="player-name" type="text" maxlength="40" placeholder="Nama kamu di game" autocomplete="name" required>
+        </div>
+
+        <div class="field">
+          <label for="game-id">User ID Mobile Legends</label>
+          <input id="game-id" name="game-id" type="text" maxlength="24" placeholder="Contoh: 123456789" inputmode="numeric" required>
+          <small class="field-hint">Jangan kirim password akun di halaman ini. Detail login dibicarakan langsung dengan admin setelah order dikonfirmasi.</small>
+        </div>
+
+        <div class="field">
+          <label for="server-id">Server ID (opsional)</label>
+          <input id="server-id" name="server-id" type="text" maxlength="8" placeholder="Contoh: 1234" inputmode="numeric">
+        </div>
+
+        <div class="field">
+          <span class="field-label">Metode pembayaran</span>
+          <div class="method-card" aria-label="Metode pembayaran QRIS">
+            <span class="method-icon" aria-hidden="true">▦</span>
+            <span><strong>QRIS</strong><small>Scan menggunakan aplikasi pembayaran yang mendukung QRIS.</small></span>
+          </div>
+        </div>
+
+        <button class="submit-button" type="submit">Konfirmasi order via WhatsApp <span aria-hidden="true">↗</span></button>
+        <p class="secure-note"><span aria-hidden="true">ⓘ</span><span>Belum ada pembayaran otomatis. Admin akan memastikan paket, jumlah bintang, dan nominal final sebelum kamu scan QRIS.</span></p>
+      </section>
+
+      <aside class="panel summary-panel" aria-labelledby="summary-title">
+        <div class="summary-main">
+          <p class="summary-kicker" id="summary-title">Ringkasan order</p>
+          <h2 class="summary-package" id="summary-package">Grandmaster → Epic</h2>
+          <p class="summary-mode" id="summary-mode">Harga paket</p>
+          <div class="divider"></div>
+          <div class="total-row"><span>Estimasi total</span><strong class="amount" id="total">Rp20.000</strong></div>
+          <p class="total-note" id="total-note">Total mengikuti harga paket yang tertera. Konfirmasi ketersediaan dengan admin sebelum pembayaran.</p>
+        </div>
+        <div class="qris-area">
+          <h3>Pembayaran QRIS</h3>
+          <img class="qris-image" id="qris-image" src="image/qris.jpeg" alt="QRIS Ibraa Store untuk pembayaran order 4CE" width="1136" height="1600" decoding="async" hidden>
+          <div class="qris-placeholder" id="qris-placeholder">
+            <strong>QRIS 4CE</strong>
+            <span>QRIS resmi akan ditampilkan di sini.<br>Konfirmasi order ke admin terlebih dahulu.</span>
+          </div>
+          <p class="qris-note">Scan hanya QRIS resmi yang dikirim atau dikonfirmasi oleh admin 4CE. Jangan bayar jika nominal atau penerimanya tidak sesuai.</p>
+        </div>
+      </aside>
+    </form>
+
+    <p class="footnote">Butuh bantuan? <a href="https://wa.me/6283184140131" target="_blank" rel="noopener noreferrer">Chat admin 4CE</a></p>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const WA_NUMBER = '6283184140131';
+      const packages = {
+        'gm-epic': { name: 'Grandmaster → Epic', fixed: 20000, perStar: 2000, bundleStars: 10, fixedListed: true },
+        'epic-legend': { name: 'Epic → Legend', fixed: 75000, perStar: 3000, bundleStars: 25, fixedListed: true },
+        'legend-mythic': { name: 'Legend → Mythic', fixed: 100000, perStar: 5000, bundleStars: 20, fixedListed: true },
+        'mythic-honor': { name: 'Mythic → Mythical Honor', perStar: 6000, bundleStars: 25, fixedListed: false },
+        'honor-glory': { name: 'Mythical Honor → Mythical Glory', perStar: 8000, bundleStars: 25, fixedListed: false },
+        'glory-immortal': { name: 'Mythical Glory → Mythical Immortal', perStar: 10000, bundleStars: 50, fixedListed: false }
+      };
+
+      const form = document.querySelector('#checkout-form');
+      const packageSelect = document.querySelector('#package');
+      const priceChoice = document.querySelector('#price-choice');
+      const starsField = document.querySelector('#stars-field');
+      const starsInput = document.querySelector('#stars');
+      const packagePriceLabel = document.querySelector('#package-price-label');
+      const packageModeLabel = document.querySelector('#package-mode-label');
+      const pricingInputs = [...document.querySelectorAll('input[name="pricing"]')];
+      const formatMoney = value => new Intl.NumberFormat('id-ID', {
+        style: 'currency', currency: 'IDR', maximumFractionDigits: 0
+      }).format(value);
+
+      const selectedPricing = () => pricingInputs.find(input => input.checked)?.value || 'per-star';
+
+      function updateSummary(resetStars = false) {
+        const selected = packages[packageSelect.value] || packages['gm-epic'];
+        const packageTotal = Number.isFinite(selected.fixed)
+          ? selected.fixed
+          : selected.perStar * selected.bundleStars;
+
+        if (resetStars) {
+          const packageRadio = pricingInputs.find(input => input.value === 'package');
+          if (packageRadio) packageRadio.checked = true;
+          starsInput.value = selected.bundleStars;
+        }
+
+        packagePriceLabel.textContent = selected.fixedListed
+          ? formatMoney(packageTotal)
+          : `${formatMoney(packageTotal)} (${selected.bundleStars} bintang)`;
+        packageModeLabel.textContent = selected.fixedListed ? 'Harga paket' : 'Paket penuh';
+        document.querySelector('#star-price-label').textContent = `${formatMoney(selected.perStar)} / bintang`;
+
+        const perStar = selectedPricing() === 'per-star';
+        starsField.hidden = !perStar;
+        starsInput.required = perStar;
+        starsInput.max = selected.bundleStars;
+        document.querySelector('#stars-hint').textContent = `Maksimal ${selected.bundleStars} bintang untuk paket ini. Tarif ${formatMoney(selected.perStar)} per bintang.`;
+
+        const quantity = Math.min(selected.bundleStars, Math.max(1, Number(starsInput.value) || 1));
+        if (perStar && Number(starsInput.value) !== quantity) starsInput.value = quantity;
+        const total = perStar ? selected.perStar * quantity : packageTotal;
+        document.querySelector('#summary-package').textContent = selected.name;
+        document.querySelector('#summary-mode').textContent = perStar
+          ? `${quantity} bintang × ${formatMoney(selected.perStar)} / bintang`
+          : `Paket penuh • ${selected.bundleStars} bintang`;
+        document.querySelector('#total').textContent = formatMoney(total);
+        document.querySelector('#total-note').textContent = perStar
+          ? 'Total dihitung dari jumlah bintang × tarif di pricelist.'
+          : selected.fixedListed
+            ? 'Total mengikuti harga paket yang tercantum di pricelist.'
+            : 'Total paket penuh dihitung dari jumlah bintang pada pricelist × tarif per bintang.';
+      }
+
+      packageSelect.addEventListener('change', () => updateSummary(true));
+      pricingInputs.forEach(input => input.addEventListener('change', () => updateSummary()));
+      starsInput.addEventListener('input', () => updateSummary());
+      document.querySelector('#qris-image').addEventListener('load', event => {
+        if (event.currentTarget.naturalWidth > 0) {
+          event.currentTarget.hidden = false;
+          document.querySelector('#qris-placeholder').hidden = true;
+        }
+      });
+      document.querySelector('#qris-image').addEventListener('error', () => {
+        document.querySelector('#qris-image').hidden = true;
+        document.querySelector('#qris-placeholder').hidden = false;
+      });
+
+      const requestedPackage = new URLSearchParams(location.search).get('package');
+      if (requestedPackage && packages[requestedPackage]) packageSelect.value = requestedPackage;
+      updateSummary(true);
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+
+        const selected = packages[packageSelect.value];
+        const perStar = selectedPricing() === 'per-star';
+        const quantity = perStar ? Math.min(selected.bundleStars, Math.max(1, Number(starsInput.value) || 1)) : selected.bundleStars;
+        const packageTotal = Number.isFinite(selected.fixed) ? selected.fixed : selected.perStar * selected.bundleStars;
+        const total = perStar ? selected.perStar * quantity : packageTotal;
+        const name = document.querySelector('#player-name').value.trim();
+        const gameId = document.querySelector('#game-id').value.trim();
+        const serverId = document.querySelector('#server-id').value.trim() || 'Belum diisi';
+        const message = [
+          'Halo Admin 4CE, saya mau konfirmasi order:',
+          '',
+          `Paket: ${selected.name}`,
+          `Skema: ${perStar ? `${quantity} bintang × ${formatMoney(selected.perStar)}/bintang` : `Paket penuh (${quantity} bintang)`}`,
+          `Estimasi total: ${formatMoney(total)}`,
+          'Metode pembayaran: QRIS',
+          `Nickname: ${name}`,
+          `User ID: ${gameId}`,
+          `Server ID: ${serverId}`,
+          '',
+          'Mohon konfirmasi nominal final dan QRIS resmi sebelum saya membayar.'
+        ].join('\n');
+
+        window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+      });
+    })();
+  </script>
+</body>
+</html>
