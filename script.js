@@ -479,7 +479,7 @@
 
         const rand = (min, max) => min + Math.random() * (max - min);
 
-        for (let n = 0; n < 26; n++) {
+        for (let n = 0; n < 18; n++) {
 
             const p = document.createElement("span");
             const dur = rand(14, 28);
@@ -504,6 +504,10 @@
        INTERAKSI KURSOR (desktop aja)
        glow ngikutin mouse, orb parallax,
        tilt 3D di card, tombol magnetik
+
+       Catatan performa: loop animasi cuma
+       jalan pas mouse gerak, dan update
+       card di-throttle 1x per frame.
     ===================================== */
 
     if (canHover && !reduceMotion) {
@@ -518,6 +522,50 @@
         let my = window.innerHeight / 2;
         let gx = mx, gy = my;
         let ox = 0, oy = 0;
+        let running = false;
+
+        // Naik tiap scroll -> rect card yang di-cache dianggap basi
+        let scrollVersion = 0;
+        window.addEventListener("scroll", () => scrollVersion++, { passive: true });
+
+        const loop = () => {
+
+            const tx = (mx / window.innerWidth - .5) * 28;
+            const ty = (my / window.innerHeight - .5) * 28;
+
+            // lerp: nyusul pelan, bukan loncat
+            gx += (mx - gx) * .12;
+            gy += (my - gy) * .12;
+            ox += (tx - ox) * .08;
+            oy += (ty - oy) * .08;
+
+            glow.style.transform =
+                `translate3d(${gx.toFixed(1)}px, ${gy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+
+            if (orbGlass) {
+                orbGlass.style.translate = `${ox.toFixed(2)}px ${oy.toFixed(2)}px`;
+            }
+
+            const moving =
+                Math.abs(mx - gx) > .3 || Math.abs(my - gy) > .3 ||
+                Math.abs(tx - ox) > .05 || Math.abs(ty - oy) > .05;
+
+            if (moving) {
+                requestAnimationFrame(loop);
+            } else {
+                running = false; // diem = nggak ngabisin CPU
+            }
+
+        };
+
+        const kick = () => {
+
+            if (running) return;
+
+            running = true;
+            requestAnimationFrame(loop);
+
+        };
 
         window.addEventListener("pointermove", e => {
 
@@ -526,55 +574,57 @@
 
             glow.classList.add("on");
 
+            kick();
+
         }, { passive: true });
 
         document.addEventListener("pointerleave", () => glow.classList.remove("on"));
-
-        const loop = () => {
-
-            // lerp: gerak nyusul pelan, bukan loncat
-            gx += (mx - gx) * .12;
-            gy += (my - gy) * .12;
-
-            glow.style.transform =
-                `translate3d(${gx}px, ${gy}px, 0) translate(-50%, -50%)`;
-
-            if (orbGlass) {
-
-                const tx = (mx / window.innerWidth - .5) * 2;
-                const ty = (my / window.innerHeight - .5) * 2;
-
-                ox += (tx * 14 - ox) * .08;
-                oy += (ty * 14 - oy) * .08;
-
-                orbGlass.style.translate = `${ox.toFixed(2)}px ${oy.toFixed(2)}px`;
-
-            }
-
-            requestAnimationFrame(loop);
-
-        };
-
-        requestAnimationFrame(loop);
 
 
         // Cahaya + tilt 3D di card
         document.querySelectorAll(".card, .tier-card, .stat").forEach(el => {
 
-            el.addEventListener("pointermove", e => {
+            let rect = null;
+            let rectVersion = -1;
+            let pending = false;
+            let lastX = 0, lastY = 0;
 
-                const rect = el.getBoundingClientRect();
-                const px = (e.clientX - rect.left) / rect.width;
-                const py = (e.clientY - rect.top) / rect.height;
+            const apply = () => {
 
-                el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-                el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+                pending = false;
+
+                // Rect di-cache: kalau dibaca terus pas card miring,
+                // posisinya geser dikit dan bikin gerakan getar
+                if (!rect || rectVersion !== scrollVersion) {
+                    rect = el.getBoundingClientRect();
+                    rectVersion = scrollVersion;
+                }
+
+                const px = (lastX - rect.left) / rect.width;
+                const py = (lastY - rect.top) / rect.height;
+
+                el.style.setProperty("--mx", `${(lastX - rect.left).toFixed(0)}px`);
+                el.style.setProperty("--my", `${(lastY - rect.top).toFixed(0)}px`);
                 el.style.setProperty("--ry", `${((px - .5) * 8).toFixed(2)}deg`);
                 el.style.setProperty("--rx", `${((.5 - py) * 8).toFixed(2)}deg`);
 
-            });
+            };
+
+            el.addEventListener("pointermove", e => {
+
+                lastX = e.clientX;
+                lastY = e.clientY;
+
+                if (pending) return;
+
+                pending = true;
+                requestAnimationFrame(apply);
+
+            }, { passive: true });
 
             el.addEventListener("pointerleave", () => {
+
+                rect = null;
 
                 el.style.removeProperty("--rx");
                 el.style.removeProperty("--ry");
@@ -595,7 +645,7 @@
 
                 btn.style.translate = `${dx * .18}px ${dy * .25}px`;
 
-            });
+            }, { passive: true });
 
             btn.addEventListener("pointerleave", () => {
                 btn.style.translate = "";

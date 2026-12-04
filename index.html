@@ -1644,6 +1644,133 @@ nav a{
 
 }
 
+
+/* =====================================
+   PERFORMA (biar mulus di laptop)
+   - backdrop-filter cuma di navbar
+   - nggak ada animasi box-shadow / @property
+     (itu repaint tiap frame); diganti
+     transform + opacity yang jalan di GPU
+===================================== */
+
+.glass{
+  background:rgba(255,255,255,.07);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+
+nav.glass{
+  background:rgba(15,16,36,.55);
+  backdrop-filter:blur(16px) saturate(140%);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);
+}
+
+nav.glass.scrolled{
+  background:rgba(15,16,36,.72);
+}
+
+.tier-immortal-inner{
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+
+/* orb: tanpa blur/backdrop, glow pakai pseudo-element */
+.orb{
+  filter:none;
+  will-change:transform;
+  animation:spin 14s linear infinite;
+}
+
+.orb-glass{
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  background:rgba(10,11,26,.55);
+}
+
+.orb-wrap::before{
+  content:"";
+  position:absolute;
+  inset:-14%;
+  border-radius:50%;
+  background:radial-gradient(
+    circle,
+    rgba(124,92,255,.45),
+    rgba(255,92,138,.2) 50%,
+    transparent 70%
+  );
+  z-index:-1;
+  pointer-events:none;
+  animation:orb-glow 4s ease-in-out infinite alternate;
+}
+
+@keyframes orb-glow{
+  from{opacity:.55;transform:scale(.95)}
+  to{opacity:1;transform:scale(1.08)}
+}
+
+/* border pelangi Immortal: muter lewat transform (GPU) */
+.tier-immortal{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  background:none;
+  animation:none;
+}
+
+.tier-immortal::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:220%;
+  aspect-ratio:1;
+  background:conic-gradient(
+    var(--nebula-violet),
+    var(--nebula-cyan),
+    var(--tier-mythic),
+    var(--tier-mythic-2),
+    var(--nebula-violet)
+  );
+  transform:translate(-50%,-50%) rotate(0deg);
+  animation:border-spin 6s linear infinite;
+  will-change:transform;
+  z-index:-1;
+}
+
+@keyframes border-spin{
+  to{transform:translate(-50%,-50%) rotate(360deg)}
+}
+
+/* WhatsApp: ring membesar, bukan animasi box-shadow */
+.whatsapp{
+  animation:none;
+}
+
+.whatsapp::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:rgba(37,211,102,.5);
+  z-index:-1;
+  pointer-events:none;
+  animation:wa-ring 2.6s ease-out infinite;
+}
+
+@keyframes wa-ring{
+  from{transform:scale(1);opacity:.6}
+  to{transform:scale(1.7);opacity:0}
+}
+
+/* gradient teks hero nggak digeser terus-terusan (repaint) */
+.inti-text h1 span.w{
+  animation:word-up .9s cubic-bezier(.2,.8,.2,1) calc(.25s + var(--i,0) * .1s) both;
+}
+
+.particles span{
+  box-shadow:0 0 6px rgba(124,92,255,.8);
+}
+
 </style>
 
 <noscript><style>.reveal,.reveal .feature{opacity:1;translate:none}</style></noscript>
