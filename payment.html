@@ -175,8 +175,10 @@
     .opt:hover .opt-body { transform: translateY(-3px); }
     .opt:active .opt-body { transform: scale(.97); }
     .opt input:focus-visible + .opt-body { outline: 2px solid var(--cyan); outline-offset: 2px; }
-    .opt-tag { color: var(--tone); font-size: 12px; font-weight: 700; }
-    .opt-name { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+        .opt-name { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+    .rk { color: var(--rk); }
+    .rk-src { color: var(--muted); }
+    .arr { color: var(--muted); font-weight: 400; }
     .opt-price { margin-top: auto; padding-top: 8px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
     .opt-sub { color: var(--muted); font-size: 11.5px; }
     .opt input:checked + .opt-body { border-color: transparent; background: var(--tone-bg); }
@@ -187,10 +189,10 @@
       box-shadow: 0 12px 30px -14px var(--ind-tone, #a855f7);
     }
     .opt-ind.ready { transition: transform .6s var(--spring), width .5s var(--spring-soft), height .5s var(--spring-soft), border-color .3s, box-shadow .3s; }
-    .tone-epic { --tone: #c9a2ff; --tone-bg: rgba(168,85,247,.16); --ind-tone: #a855f7; }
-    .tone-legend { --tone: #7fd3ff; --tone-bg: rgba(34,169,229,.16); --ind-tone: #22a9e5; }
-    .tone-mythic { --tone: #ffcf7d; --tone-bg: rgba(255,176,32,.14); --ind-tone: #ffb020; }
-    .tone-immortal { --tone: #ff9db9; --tone-bg: rgba(255,92,138,.15); --ind-tone: #ff5c8a; }
+    .tone-epic { --tone: #fff; --tone-bg: rgba(255,255,255,.06); --ind-tone: #c7ccea; }
+    .tone-legend { --tone: #fff; --tone-bg: rgba(255,255,255,.06); --ind-tone: #c7ccea; }
+    .tone-mythic { --tone: #fff; --tone-bg: rgba(255,255,255,.06); --ind-tone: #c7ccea; }
+    .tone-immortal { --tone: #fff; --tone-bg: rgba(255,255,255,.06); --ind-tone: #c7ccea; }
 
     /* ---------- skema harga ---------- */
     .block-label { display: block; margin: 24px 0 10px; font-size: 13px; font-weight: 700; }
@@ -284,7 +286,7 @@
     .summary-panel { position: sticky; top: 20px; overflow: hidden; view-transition-name: pkg-card; }
     .summary-main { padding: 26px; }
     .summary-kicker { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
-    .summary-package { margin: 0; font-size: 21px; view-transition-name: pkg-title; }
+    .summary-package { margin: 0; font-size: 21px; line-height: 1.3; view-transition-name: pkg-title; }
     .feat { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; }
     .feat li { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13.5px; }
     .tick { display: grid; place-items: center; flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: rgba(34,211,238,.18); border: 1px solid rgba(34,211,238,.4); color: var(--cyan); font-size: 11px; }
@@ -546,6 +548,33 @@
       const $ = (s, r = document) => r.querySelector(s);
       const $$ = (s, r = document) => [...r.querySelectorAll(s)];
       const fmt = v => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(v);
+      // warna rank (perkiraan dari tampilan rank MLBB, bisa disesuaikan)
+      const RANK_COLOR = {
+        'Grandmaster': '#c46bff',
+        'Epic': '#ffb020',
+        'Legend': '#3ba4ff',
+        'Mythic': '#ff5c8a',
+        'Mythical Honor': '#ff5c8a',
+        'Mythical Glory': '#ff5c8a',
+        'Mythical Immortal': '#ff5c8a',
+        'Immortal': '#ff5c8a'
+      };
+      const RANK_KEYS = Object.keys(RANK_COLOR).sort((a, b) => b.length - a.length);
+
+      // "Grandmaster → Epic" -> nama rank diwarnai, panah tetap polos
+      // Rank asal abu-abu, hanya rank tujuan yang berwarna
+      const rankHtml = name => {
+        const parts = name.split(' → ');
+        const keys = parts.map(part => RANK_KEYS.find(k => part.startsWith(k)));
+        const target = keys.reduce((last, k, i) => (k ? i : last), -1);
+
+        return parts.map((part, i) => {
+          if (i === target) return `<span class="rk" style="--rk:${RANK_COLOR[keys[i]]}">${part}</span>`;
+          if (keys[i]) return `<span class="rk-src">${part}</span>`;
+          return part;
+        }).join(' <span class="arr">→</span> ');
+      };
+
       const packageTotal = p => Number.isFinite(p.fixed) ? p.fixed : p.perStar * p.bundleStars;
 
       let ready = false; // false = render awal tanpa animasi
@@ -573,8 +602,7 @@
         label.innerHTML =
           `<input type="radio" name="package" value="${key}">` +
           `<span class="opt-body">` +
-            `<span class="opt-tag">${p.tag}</span>` +
-            `<span class="opt-name">${p.name}</span>` +
+            `<span class="opt-name">${rankHtml(p.name)}</span>` +
             `<span class="opt-price">${fmt(packageTotal(p))}</span>` +
             `<span class="opt-sub">${p.fixedListed ? `${fmt(p.perStar)} / bintang` : `${p.bundleStars} bintang × ${fmt(p.perStar)}`}</span>` +
           `</span>`;
@@ -647,7 +675,7 @@
         put($('#stars-hint'), `Masukkan 1–${p.bundleStars} bintang. Tarif ${fmt(p.perStar)} per bintang.`, soft);
 
         // ringkasan
-        put($('#summary-package'), p.name);
+        $('#summary-package').innerHTML = rankHtml(p.name);
         put($('#bd-mode'), per ? 'Per bintang' : 'Paket penuh', soft);
         put($('#bd-rate'), per || !p.fixedListed ? `${fmt(p.perStar)} / bintang` : `Harga paket ${fmt(full)}`, soft);
         put($('#bd-qty'), `${qty} bintang`, soft);
