@@ -8,6 +8,8 @@
   <title>Checkout Pembayaran | 4CE</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="motion.css">
+  <script src="motion.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -105,7 +107,7 @@
     .price-choice[hidden], .field[hidden] { display: none; }
     .price-option { position: relative; }
     .price-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-    .price-option span {
+    .price-option > span {
       display: flex;
       min-height: 76px;
       flex-direction: column;
@@ -133,7 +135,7 @@
     .summary-mode { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
     .divider { height: 1px; margin: 22px 0; background: rgba(255,255,255,.1); }
     .total-row { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
-    .total-row span { color: var(--muted); font-size: 13px; }
+    .total-row > span { color: var(--muted); font-size: 13px; }
     .amount { color: #fff; font-size: clamp(25px, 4vw, 32px); font-weight: 700; letter-spacing: -.04em; text-align: right; }
     .total-note { margin: 9px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
 
@@ -175,9 +177,46 @@
       .summary-main { padding: 22px; }
       .qris-area { padding-inline: 22px; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
-    }
+    /* =====================================
+       MOTION (token easing + reduced motion ada di motion.css)
+    ===================================== */
+
+    /* shared element dari index.html: kartu paket -> ringkasan order */
+    .brand img { view-transition-name: logo; }
+    .summary-panel { view-transition-name: pkg-card; }
+    #summary-package { view-transition-name: pkg-title; }
+    #total { view-transition-name: pkg-total; }
+
+    /* stagger masuk: judul lalu field form satu-satu */
+    @keyframes enter-up { from { opacity: 0; translate: 0 22px; } to { opacity: 1; translate: 0 0; } }
+    .intro > * { animation: enter-up .8s var(--ease-out) calc(.1s + var(--i, 0) * .08s) both; }
+    .form-panel > :not(.collapse) { animation: enter-up .75s var(--spring-soft) calc(.2s + var(--i, 0) * .06s) both; }
+
+    /* field jumlah bintang: buka/tutup mulus (layout animation + exit) */
+    .collapse { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .5s var(--ease-out), opacity .3s ease; }
+    .collapse[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+    .collapse-inner { min-height: 0; overflow: hidden; }
+    .collapse-inner > .field { padding: 0 3px 3px; margin-top: 19px; }
+
+    /* pilihan skema harga: highlight-nya GESER dari satu opsi ke opsi lain */
+    .price-choice { position: relative; }
+    .price-ind { z-index: 2; border: 1px solid rgba(124,92,255,.9); border-radius: 14px; background: rgba(124,92,255,.14); }
+    .price-choice.has-ind .price-option input:checked + span { border-color: rgba(255,255,255,.14); background: rgba(8,9,23,.55); }
+    .price-option > span { transition: border-color .3s, background .3s; }
+    .price-option > span > span { display: block; }
+
+    /* total: angka berputar (rolling number) */
+    .amount { display: block; }
+
+    /* tombol kirim: ikon berubah bentuk, label berganti, tekan = spring */
+    .submit-button { transition: transform .5s var(--spring), filter .2s ease; }
+    .submit-button:active { transform: translateY(0) scale(.97); }
+    .submit-icon { width: 18px; height: 18px; flex: 0 0 auto; }
+    .submit-label { display: inline-block; }
+    .submit-button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+
+    .footnote .motion-toggle { font-size: 11px; margin-left: 10px; }
+
   </style>
 </head>
 <body>
@@ -212,6 +251,7 @@
         </div>
 
         <fieldset class="field price-choice" id="price-choice" aria-label="Pilih skema harga">
+          <span class="price-ind" id="price-ind"></span>
           <label class="price-option">
             <input type="radio" name="pricing" value="package" checked>
             <span><strong id="package-mode-label">Paket penuh</strong><span id="package-price-label">Rp20.000</span></span>
@@ -222,10 +262,14 @@
           </label>
         </fieldset>
 
-        <div class="field" id="stars-field" hidden>
-          <label for="stars">Jumlah bintang yang ingin dinaikkan</label>
-          <input id="stars" name="stars" type="number" min="1" max="10" step="1" value="1" inputmode="numeric">
-          <small class="field-hint" id="stars-hint">Masukkan 1–10 bintang. Total dihitung sesuai tarif di pricelist.</small>
+        <div class="collapse" id="stars-collapse" data-open="false" inert>
+          <div class="collapse-inner">
+            <div class="field" id="stars-field">
+              <label for="stars">Jumlah bintang yang ingin dinaikkan</label>
+              <input id="stars" name="stars" type="number" min="1" max="10" step="1" value="1" inputmode="numeric">
+              <small class="field-hint" id="stars-hint">Masukkan 1–10 bintang. Total dihitung sesuai tarif di pricelist.</small>
+            </div>
+          </div>
         </div>
 
         <div class="field">
@@ -252,7 +296,10 @@
           </div>
         </div>
 
-        <button class="submit-button" type="submit">Konfirmasi order via WhatsApp <span aria-hidden="true">↗</span></button>
+        <button class="submit-button" type="submit" id="submit-btn">
+          <span class="submit-label" id="submit-label">Konfirmasi order via WhatsApp</span>
+          <svg class="submit-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline id="submit-icon-line" points="6,18 18,6 9,6 18,6 18,15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <p class="secure-note"><span aria-hidden="true">ⓘ</span><span>Belum ada pembayaran otomatis. Admin akan memastikan paket, jumlah bintang, dan nominal final sebelum kamu scan QRIS.</span></p>
       </section>
 
@@ -262,7 +309,7 @@
           <h2 class="summary-package" id="summary-package">Grandmaster → Epic</h2>
           <p class="summary-mode" id="summary-mode">Harga paket</p>
           <div class="divider"></div>
-          <div class="total-row"><span>Estimasi total</span><strong class="amount" id="total">Rp20.000</strong></div>
+          <div class="total-row"><span>Estimasi total</span><strong class="amount" id="total" role="status">Rp20.000</strong></div>
           <p class="total-note" id="total-note">Total mengikuti harga paket yang tertera. Konfirmasi ketersediaan dengan admin sebelum pembayaran.</p>
         </div>
         <div class="qris-area">
@@ -277,7 +324,7 @@
       </aside>
     </form>
 
-    <p class="footnote">Butuh bantuan? <a href="https://wa.me/6285178092826" target="_blank" rel="noopener noreferrer">Chat admin 4CE</a></p>
+    <p class="footnote">Butuh bantuan? <a href="https://wa.me/6285178092826" target="_blank" rel="noopener noreferrer">Chat admin 4CE</a> <button type="button" class="motion-toggle" data-motion-toggle aria-pressed="false">Kurangi animasi</button></p>
   </main>
 
   <script>
@@ -298,7 +345,7 @@
       const form = document.querySelector('#checkout-form');
       const packageSelect = document.querySelector('#package');
       const priceChoice = document.querySelector('#price-choice');
-      const starsField = document.querySelector('#stars-field');
+      const starsCollapse = document.querySelector('#stars-collapse');
       const starsInput = document.querySelector('#stars');
       const packagePriceLabel = document.querySelector('#package-price-label');
       const packageModeLabel = document.querySelector('#package-mode-label');
@@ -306,6 +353,23 @@
       const formatMoney = value => new Intl.NumberFormat('id-ID', {
         style: 'currency', currency: 'IDR', maximumFractionDigits: 0
       }).format(value);
+
+      const M = window.Motion;
+      let ready = false; // false = render awal tanpa animasi
+
+      // teks ganti dengan animasi keluar-masuk (kalau sudah siap & animasi nggak dikurangi)
+      const put = (el, text, opts) => ready ? M.swapText(el, text, opts) : (el.textContent = text);
+
+      const totalRoll = M.roll(document.querySelector('#total'));            // angka berputar
+      const priceInd = M.indicator(priceChoice, document.querySelector('#price-ind')); // highlight geser
+
+      const submitLabel = document.querySelector('#submit-label');
+      const submitLine = document.querySelector('#submit-icon-line');
+      const ARROW = [6, 18, 18, 6, 9, 6, 18, 6, 18, 15];
+      const CHECK = [5, 12.5, 10, 17.5, 10, 17.5, 19, 7, 19, 7];
+      const toPoints = v => v.reduce((out, n, i) => out + (i % 2 ? ',' : (i ? ' ' : '')) + n.toFixed(2), '');
+      const iconSpring = M.spring(ARROW, { stiffness: 170, damping: 14 }, v => submitLine.setAttribute('points', toPoints(v)));
+      let resetTimer = 0;
 
       const selectedPricing = () => pricingInputs.find(input => input.checked)?.value || 'per-star';
 
@@ -321,37 +385,42 @@
           starsInput.value = '1';
         }
 
-        packagePriceLabel.textContent = selected.fixedListed
+        put(packagePriceLabel, selected.fixedListed
           ? formatMoney(packageTotal)
-          : `${formatMoney(packageTotal)} (${selected.bundleStars} bintang)`;
-        packageModeLabel.textContent = selected.fixedListed ? 'Harga paket' : 'Paket penuh';
-        document.querySelector('#star-price-label').textContent = `${formatMoney(selected.perStar)} / bintang`;
+          : `${formatMoney(packageTotal)} (${selected.bundleStars} bintang)`, { blur: false, shift: .25 });
+        put(packageModeLabel, selected.fixedListed ? 'Harga paket' : 'Paket penuh', { blur: false, shift: .25 });
+        put(document.querySelector('#star-price-label'), `${formatMoney(selected.perStar)} / bintang`, { blur: false, shift: .25 });
 
         const perStar = selectedPricing() === 'per-star';
-        starsField.hidden = !perStar;
+        starsCollapse.dataset.open = String(perStar);
+        starsCollapse.inert = !perStar;
         starsInput.required = perStar;
         starsInput.max = String(selected.bundleStars);
-        document.querySelector('#stars-hint').textContent = `Masukkan 1–${selected.bundleStars} bintang untuk paket ini. Tarif ${formatMoney(selected.perStar)} per bintang.`;
+        put(document.querySelector('#stars-hint'), `Masukkan 1–${selected.bundleStars} bintang untuk paket ini. Tarif ${formatMoney(selected.perStar)} per bintang.`, { blur: false, shift: .2 });
 
         const rawStars = starsInput.value;
         const parsedStars = Number(rawStars);
         const validStarCount = rawStars !== '' && Number.isInteger(parsedStars) && parsedStars >= 1 && parsedStars <= selected.bundleStars;
         const quantity = validStarCount ? parsedStars : 0;
         const total = perStar ? (validStarCount ? selected.perStar * quantity : null) : packageTotal;
-        document.querySelector('#summary-package').textContent = selected.name;
-        document.querySelector('#summary-mode').textContent = perStar
+        put(document.querySelector('#summary-package'), selected.name);
+        put(document.querySelector('#summary-mode'), perStar
           ? validStarCount
             ? `${quantity} bintang × ${formatMoney(selected.perStar)} / bintang`
             : `Masukkan jumlah 1–${selected.bundleStars} bintang`
-          : `Paket penuh • ${selected.bundleStars} bintang`;
-        document.querySelector('#total').textContent = total === null ? '—' : formatMoney(total);
-        document.querySelector('#total-note').textContent = perStar
+          : `Paket penuh • ${selected.bundleStars} bintang`, { blur: false, shift: .25 });
+        totalRoll.set(total === null ? '—' : formatMoney(total), { instant: !ready });
+        put(document.querySelector('#total-note'), perStar
           ? validStarCount
             ? 'Total dihitung dari jumlah bintang × tarif di pricelist.'
             : `Jumlah bintang harus antara 1 sampai ${selected.bundleStars}.`
           : selected.fixedListed
             ? 'Total mengikuti harga paket yang tercantum di pricelist.'
-            : 'Total paket penuh dihitung dari jumlah bintang pada pricelist × tarif per bintang.';
+            : 'Total paket penuh dihitung dari jumlah bintang pada pricelist × tarif per bintang.', { blur: false, shift: .2 });
+
+        // highlight pilihan skema geser ke opsi yang aktif
+        priceInd.to(pricingInputs.find(input => input.checked)?.closest('.price-option'));
+        requestAnimationFrame(() => priceChoice.classList.add('has-ind'));
       }
 
       packageSelect.addEventListener('change', () => updateSummary(true));
@@ -385,6 +454,11 @@
       const requestedPackage = new URLSearchParams(location.search).get('package');
       if (requestedPackage && packages[requestedPackage]) packageSelect.value = requestedPackage;
       updateSummary(true);
+      ready = true;
+
+      // stagger masuk: judul, lalu field form satu-satu
+      document.querySelectorAll('.intro > *').forEach((el, i) => el.style.setProperty('--i', i));
+      document.querySelectorAll('.form-panel > :not(.collapse)').forEach((el, i) => el.style.setProperty('--i', i));
 
       form.addEventListener('submit', event => {
         event.preventDefault();
@@ -415,6 +489,17 @@
         ].join('\n');
 
         window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+
+        // tombol: panah -> centang (morph), label ganti, toast masuk lalu keluar sendiri
+        iconSpring.to(CHECK);
+        M.swapText(submitLabel, 'WhatsApp dibuka');
+        M.toast('WhatsApp dibuka. Kirim pesannya ke admin untuk konfirmasi order.');
+
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          iconSpring.to(ARROW);
+          M.swapText(submitLabel, 'Konfirmasi order via WhatsApp');
+        }, 3400);
       });
     })();
   </script>

@@ -2,15 +2,20 @@
 
     "use strict";
 
-    // Buka halaman dengan ?motion=on buat maksa animasi nyala
-    // (berguna kalau OS lu set "reduce motion" tapi pengen lihat animasinya)
-    const forceMotion = new URLSearchParams(location.search).get("motion") === "on";
+    // Helper animasi bareng (spring, rolling number, dll) ada di motion.js
+    const M = window.Motion;
 
-    const reduceMotion =
-        !forceMotion &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const root = document.documentElement;
+    const params = new URLSearchParams(location.search);
 
-    if (forceMotion) document.documentElement.classList.add("force-motion");
+    // Kartu/tombol pakai transform yang digerakkan spring (lihat CSS .springy)
+    root.classList.add("springy");
+
+    // Reduced motion: lihat motion.js + motion.css
+    //   ?motion=on  -> paksa animasi nyala (walau OS set "reduce motion")
+    //   ?motion=off -> paksa animasi dikurangi
+    //   atau pakai tombol "Kurangi animasi" di footer
+
 
     /* =====================================
        MODE LITE (otomatis kalau FPS jelek)
@@ -19,9 +24,7 @@
        ?fps=on   -> tampilkan counter FPS
     ===================================== */
 
-    const params = new URLSearchParams(location.search);
     const liteParam = params.get("lite");
-    const root = document.documentElement;
 
     let lite = false;
 
@@ -34,6 +37,7 @@
             document.querySelectorAll(".card, .tier-card, .stat").forEach(el => {
                 el.style.removeProperty("--rx");
                 el.style.removeProperty("--ry");
+                el.style.removeProperty("--lift");
                 el.style.removeProperty("--mx");
                 el.style.removeProperty("--my");
             });
@@ -132,6 +136,7 @@
         });
 
     })();
+
     const canHover = window.matchMedia("(hover: hover)").matches;
 
     // Scroll anchor dihandle JS (easing sendiri), bukan bawaan browser
@@ -304,7 +309,9 @@
 
 
     /* =====================================
-       REVEAL SAAT SCROLL
+       REVEAL SAAT SCROLL + STAGGER
+       Delay dihitung dari kolom di grid, jadi
+       satu baris muncul kiri -> kanan
        (.reveal + .visible diatur di CSS)
     ===================================== */
 
@@ -314,16 +321,33 @@
 
     revealTargets.forEach(el => el.classList.add("reveal"));
 
+    function columnDelay(el) {
+
+        const siblings = [...el.parentElement.children].filter(c =>
+            c.classList.contains("reveal") && !c.hidden
+        );
+
+        if (siblings.length < 2) return 0;
+
+        const first = siblings[0];
+
+        const cols = siblings.filter(c =>
+            Math.abs(c.offsetTop - first.offsetTop) < 4
+        ).length || 1;
+
+        return (siblings.indexOf(el) % cols) * 0.09;
+
+    }
+
     if ("IntersectionObserver" in window) {
 
         const revealObserver = new IntersectionObserver(entries => {
 
-            // Elemen yang muncul barengan dikasih jeda berurutan
             entries
                 .filter(entry => entry.isIntersecting)
-                .forEach((entry, i) => {
+                .forEach(entry => {
 
-                    entry.target.style.setProperty("--d", `${Math.min(i, 5) * 0.1}s`);
+                    entry.target.style.setProperty("--d", `${columnDelay(entry.target).toFixed(2)}s`);
                     entry.target.classList.add("visible");
 
                     revealObserver.unobserve(entry.target);
@@ -345,75 +369,58 @@
 
 
     /* =====================================
-       COUNTER ANGKA STATISTIK
-       (cuma yang formatnya 123, 123+, 99%)
+       ROLLING NUMBER (odometer) DI STATISTIK
+       Digit berputar dari 0 ke angka akhir,
+       digit lain ("/", "★", "+", "%") diam.
     ===================================== */
 
-    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
-
-    function runCounter(el, target, suffix) {
-
-        const duration = 1800;
-        const start = performance.now();
-
-        const frame = now => {
-
-            const t = Math.min((now - start) / duration, 1);
-
-            el.textContent =
-                Math.round(target * easeOutCubic(t)).toLocaleString("id-ID") + suffix;
-
-            if (t < 1) requestAnimationFrame(frame);
-
-        };
-
-        requestAnimationFrame(frame);
-
-    }
-
-    const counters = new Map();
+    const rollers = new Map();
 
     document.querySelectorAll(".stat h2").forEach(el => {
 
-        const match = el.textContent.trim().match(/^(\d+)([+%]?)$/);
+        const raw = el.textContent.trim();
+        const plain = raw.match(/^(\d+)([+%]?)$/);
 
-        if (!match) return; // "24/7" dan "5★" dibiarin apa adanya
+        const finalText = plain
+            ? Number(plain[1]).toLocaleString("id-ID") + plain[2]
+            : raw;
 
-        counters.set(el, {
-            target: parseInt(match[1], 10),
-            suffix: match[2]
-        });
+        const roller = M.roll(el);
 
-        // Mulai dari 0 supaya nggak "loncat" dari angka akhir
-        if (!reduceMotion) el.textContent = "0" + match[2];
+        // Mulai dari struktur yang sama tapi semua digit 0
+        // (kalau animasi dikurangi, langsung tampil angka akhir)
+        roller.set(
+            M.reduced ? finalText : finalText.replace(/\d/g, "0"),
+            { instant: true }
+        );
+
+        rollers.set(el, { roller, finalText });
 
     });
 
-    if (!reduceMotion && "IntersectionObserver" in window) {
+    if ("IntersectionObserver" in window) {
 
-        const counterObserver = new IntersectionObserver(entries => {
+        const rollObserver = new IntersectionObserver(entries => {
 
             entries.forEach(entry => {
 
                 if (!entry.isIntersecting) return;
 
-                const { target, suffix } = counters.get(entry.target);
+                const { roller, finalText } = rollers.get(entry.target);
 
-                runCounter(entry.target, target, suffix);
+                roller.set(finalText);
 
-                counterObserver.unobserve(entry.target);
+                rollObserver.unobserve(entry.target);
 
             });
 
         }, { threshold: .6 });
 
-        counters.forEach((_, el) => counterObserver.observe(el));
+        rollers.forEach((_, el) => rollObserver.observe(el));
 
     } else {
 
-        counters.forEach(({ target, suffix }, el) => {
-            el.textContent = target.toLocaleString("id-ID") + suffix;
-        });
+        rollers.forEach(({ roller, finalText }) => roller.set(finalText, { instant: true }));
 
     }
 
@@ -453,7 +460,7 @@
         const startY = window.scrollY;
         const dist = y - startY;
 
-        if (reduceMotion || Math.abs(dist) < 2) {
+        if (M.reduced || Math.abs(dist) < 2) {
 
             window.scrollTo(0, y);
             if (onDone) onDone();
@@ -574,11 +581,13 @@
 
     /* =====================================
        JUDUL HERO MUNCUL KATA PER KATA
+       (kalau animasi dikurangi, CSS yang
+       matiin animasinya, teks tetap tampil)
     ===================================== */
 
     const heroTitle = document.querySelector(".inti-text h1");
 
-    if (heroTitle && !reduceMotion) {
+    if (heroTitle) {
 
         const frag = document.createDocumentFragment();
         let i = 0;
@@ -629,9 +638,10 @@
 
     /* =====================================
        PARTIKEL MELAYANG
+       (disembunyikan CSS kalau animasi dikurangi)
     ===================================== */
 
-    if (!reduceMotion) {
+    {
 
         const wrap = document.createElement("div");
         wrap.className = "particles";
@@ -661,15 +671,13 @@
 
     /* =====================================
        INTERAKSI KURSOR (desktop aja)
+       Semua pakai SPRING (fisika pegas):
        glow ngikutin mouse, orb parallax,
-       tilt 3D di card, tombol magnetik
-
-       Catatan performa: loop animasi cuma
-       jalan pas mouse gerak, dan update
-       card di-throttle 1x per frame.
+       kartu miring + terangkat, tombol magnetik.
+       Loop berhenti sendiri kalau semua diam.
     ===================================== */
 
-    if (canHover && !reduceMotion) {
+    if (canHover) {
 
         const glow = document.createElement("div");
         glow.className = "cursor-glow";
@@ -677,72 +685,53 @@
 
         const orbGlass = document.querySelector(".orb-glass");
 
-        let mx = window.innerWidth / 2;
-        let my = window.innerHeight / 2;
-        let gx = mx, gy = my;
-        let ox = 0, oy = 0;
-        let running = false;
+        let seen = false;
+
+        const glowSpring = M.spring(
+            [window.innerWidth / 2, window.innerHeight / 2],
+            { stiffness: 140, damping: 21 },
+            ([x, y]) => {
+                glow.style.transform =
+                    `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+            }
+        );
+
+        const orbSpring = M.spring(
+            [0, 0],
+            { stiffness: 70, damping: 13 },
+            ([x, y]) => {
+                if (orbGlass) orbGlass.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+            }
+        );
 
         // Naik tiap scroll -> rect card yang di-cache dianggap basi
         let scrollVersion = 0;
         window.addEventListener("scroll", () => scrollVersion++, { passive: true });
 
-        const loop = () => {
-
-            const tx = (mx / window.innerWidth - .5) * 28;
-            const ty = (my / window.innerHeight - .5) * 28;
-
-            // lerp: nyusul pelan, bukan loncat
-            gx += (mx - gx) * .12;
-            gy += (my - gy) * .12;
-            ox += (tx - ox) * .08;
-            oy += (ty - oy) * .08;
-
-            glow.style.transform =
-                `translate3d(${gx.toFixed(1)}px, ${gy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-
-            if (orbGlass) {
-                orbGlass.style.translate = `${ox.toFixed(2)}px ${oy.toFixed(2)}px`;
-            }
-
-            const moving =
-                Math.abs(mx - gx) > .3 || Math.abs(my - gy) > .3 ||
-                Math.abs(tx - ox) > .05 || Math.abs(ty - oy) > .05;
-
-            if (moving) {
-                requestAnimationFrame(loop);
-            } else {
-                running = false; // diem = nggak ngabisin CPU
-            }
-
-        };
-
-        const kick = () => {
-
-            if (running) return;
-
-            running = true;
-            requestAnimationFrame(loop);
-
-        };
-
         window.addEventListener("pointermove", e => {
 
-            if (lite) return;
-
-            mx = e.clientX;
-            my = e.clientY;
+            if (lite || M.reduced) return;
 
             glow.classList.add("on");
 
-            kick();
+            if (!seen) {
+                seen = true;
+                glowSpring.snap([e.clientX, e.clientY]);
+            }
+
+            glowSpring.to([e.clientX, e.clientY]);
+
+            orbSpring.to([
+                (e.clientX / window.innerWidth - .5) * 28,
+                (e.clientY / window.innerHeight - .5) * 28
+            ]);
 
         }, { passive: true });
 
         document.addEventListener("pointerleave", () => glow.classList.remove("on"));
 
 
-        // Cahaya + tilt 3D di card
+        // Cahaya + tilt 3D + lift di card
         document.querySelectorAll(".card, .tier-card, .stat").forEach(el => {
 
             let rect = null;
@@ -750,7 +739,17 @@
             let pending = false;
             let lastX = 0, lastY = 0;
 
-            const apply = () => {
+            const tilt = M.spring(
+                [0, 0, 0],
+                { stiffness: 240, damping: 18 },
+                ([rx, ry, lift]) => {
+                    el.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+                    el.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+                    el.style.setProperty("--lift", `${lift.toFixed(2)}px`);
+                }
+            );
+
+            const aim = () => {
 
                 pending = false;
 
@@ -766,14 +765,14 @@
 
                 el.style.setProperty("--mx", `${(lastX - rect.left).toFixed(0)}px`);
                 el.style.setProperty("--my", `${(lastY - rect.top).toFixed(0)}px`);
-                el.style.setProperty("--ry", `${((px - .5) * 8).toFixed(2)}deg`);
-                el.style.setProperty("--rx", `${((.5 - py) * 8).toFixed(2)}deg`);
+
+                tilt.to([(.5 - py) * 8, (px - .5) * 8, -8]);
 
             };
 
             el.addEventListener("pointermove", e => {
 
-                if (lite) return;
+                if (lite || M.reduced) return;
 
                 lastX = e.clientX;
                 lastY = e.clientY;
@@ -781,7 +780,7 @@
                 if (pending) return;
 
                 pending = true;
-                requestAnimationFrame(apply);
+                requestAnimationFrame(aim);
 
             }, { passive: true });
 
@@ -789,33 +788,365 @@
 
                 rect = null;
 
-                el.style.removeProperty("--rx");
-                el.style.removeProperty("--ry");
+                tilt.to([0, 0, 0]); // balik pelan, sedikit mantul
 
             });
 
         });
 
 
-        // Tombol ketarik dikit ke arah kursor
+        // Tombol ketarik dikit ke arah kursor, lepas -> mantul balik
         document.querySelectorAll(".button").forEach(btn => {
 
+            const pull = M.spring(
+                [0, 0],
+                { stiffness: 300, damping: 17 },
+                ([x, y]) => {
+                    btn.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+                }
+            );
+
             btn.addEventListener("pointermove", e => {
+
+                if (lite || M.reduced) return;
 
                 const r = btn.getBoundingClientRect();
                 const dx = e.clientX - (r.left + r.width / 2);
                 const dy = e.clientY - (r.top + r.height / 2);
 
-                btn.style.translate = `${dx * .18}px ${dy * .25}px`;
+                pull.to([dx * .18, dy * .25]);
 
             }, { passive: true });
 
-            btn.addEventListener("pointerleave", () => {
-                btn.style.translate = "";
-            });
+            btn.addEventListener("pointerleave", () => pull.to([0, 0]));
 
         });
 
     }
+
+
+    /* =====================================
+       ORB: EMBLEM BERUBAH BENTUK (MORPH)
+       Bentuk = 64 titik radius. Ganti rank ->
+       tiap titik ditarik spring ke radius
+       barunya, jadi bentuknya mulur + mantul.
+       Auto ganti tiap ±3.4 dtk (berhenti kalau
+       animasi dikurangi, tab disembunyikan,
+       orb di luar layar, atau lagi di-hover).
+       Klik / Enter / Spasi = ganti manual.
+    ===================================== */
+
+    (function orbMorph() {
+
+        const orbWrap = document.querySelector(".orb-wrap");
+        const path = document.querySelector(".rank-emblem path");
+        const rankName = document.querySelector(".rank-name");
+
+        if (!orbWrap || !path || !rankName) return;
+
+        const N = 64;
+        const R = 28;
+
+        const ranks = [
+            { name: "Epic",     k: 4, a: .40, p: 1.6 },
+            { name: "Legend",   k: 5, a: .40, p: 2.0 },
+            { name: "Mythic",   k: 6, a: .44, p: 2.6 },
+            { name: "Immortal", k: 8, a: .50, p: 3.2 }
+        ];
+
+        // radius tiap titik: bintang dengan k ujung, ujung pertama ke atas
+        const radii = rank => Array.from({ length: N }, (_, i) => {
+
+            const th = (i / N) * Math.PI * 2;
+            const c = Math.abs(Math.cos(rank.k * (th + Math.PI / 2) / 2));
+
+            return R * (1 - rank.a + rank.a * Math.pow(c, rank.p));
+
+        });
+
+        const draw = values => {
+
+            let d = "";
+
+            for (let i = 0; i < N; i++) {
+
+                const th = (i / N) * Math.PI * 2;
+                const r = Math.max(values[i], 2); // overshoot spring jangan sampai negatif
+
+                d += (i ? "L" : "M") +
+                    (Math.cos(th) * r).toFixed(2) + " " +
+                    (Math.sin(th) * r).toFixed(2);
+
+            }
+
+            path.setAttribute("d", d + "Z");
+
+        };
+
+        let index = rankName.textContent.trim() === "Mythic" ? 2 : 2;
+
+        const morph = M.spring(radii(ranks[index]), { stiffness: 90, damping: 11 }, draw);
+
+        morph.snap(radii(ranks[index]));
+
+        const go = next => {
+
+            index = (next + ranks.length) % ranks.length;
+
+            morph.to(radii(ranks[index]));
+            M.swapText(rankName, ranks[index].name);
+
+        };
+
+        let hovering = false;
+        let visible = true;
+
+        if ("IntersectionObserver" in window) {
+            new IntersectionObserver(([entry]) => {
+                visible = entry.isIntersecting;
+            }, { threshold: .3 }).observe(orbWrap);
+        }
+
+        setInterval(() => {
+
+            if (M.reduced || document.hidden || !visible || hovering) return;
+
+            go(index + 1);
+
+        }, 3400);
+
+        orbWrap.addEventListener("pointerenter", () => hovering = true);
+        orbWrap.addEventListener("pointerleave", () => hovering = false);
+        orbWrap.addEventListener("focus", () => hovering = true);
+        orbWrap.addEventListener("blur", () => hovering = false);
+
+        orbWrap.addEventListener("click", () => go(index + 1));
+
+        orbWrap.addEventListener("keydown", e => {
+
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                go(index + 1);
+            }
+
+        });
+
+    })();
+
+
+    /* =====================================
+       FILTER HARGA
+       - chip aktif = indikator yang GESER
+         (shared element)
+       - kartu yang nggak cocok KELUAR dulu
+         (exit animation)
+       - kartu yang tersisa PINDAH posisi
+         dengan spring (layout animation / FLIP)
+       - kartu yang masuk muncul berurutan
+         (stagger), tinggi grid ikut dianimasikan
+    ===================================== */
+
+    (function priceFilter() {
+
+        const grid = document.querySelector(".price-grid");
+        const box = document.querySelector(".filter");
+        const indicatorEl = document.querySelector(".chip-ind");
+        const chips = [...document.querySelectorAll(".chip")];
+        const status = document.querySelector("#filter-status");
+
+        if (!grid || !box || !indicatorEl || !chips.length) return;
+
+        const cards = [...grid.children];
+        const indicator = M.indicator(box, indicatorEl);
+
+        const activeChip = () => chips.find(c => c.getAttribute("aria-pressed") === "true");
+
+        indicator.to(activeChip(), { instant: true });
+
+        let current = "all";
+        let pending = null;
+        let busy = false;
+
+        async function run(key) {
+
+            const keep = c => key === "all" || c.dataset.group === key;
+
+            const shown = cards.filter(c => !c.hidden);
+            const leaving = shown.filter(c => !keep(c));
+            const entering = cards.filter(c => c.hidden && keep(c));
+
+            const animate = !M.reduced;
+
+            // posisi layout (offset* nggak kena transform tilt)
+            const before = new Map(shown.map(c => [c, { x: c.offsetLeft, y: c.offsetTop }]));
+            const heightBefore = grid.offsetHeight;
+
+            // 1) EXIT
+            if (animate && leaving.length) {
+
+                await Promise.all(leaving.map((c, i) =>
+                    c.animate([
+                        { opacity: 1, transform: "none" },
+                        { opacity: 0, transform: "scale(.9) translateY(12px)" }
+                    ], {
+                        duration: M.dur(240),
+                        delay: i * 45,
+                        easing: "ease-in",
+                        fill: "forwards"
+                    }).finished.catch(() => {})
+                ));
+
+            }
+
+            // 2) ubah isi grid
+            leaving.forEach(c => {
+                c.getAnimations().forEach(a => a.cancel());
+                c.hidden = true;
+            });
+
+            entering.forEach(c => {
+                c.hidden = false;
+            });
+
+            cards.forEach(c => c.classList.add("visible"));
+
+            const heightAfter = grid.offsetHeight;
+
+            // 3) LAYOUT (FLIP): kartu yang tersisa meluncur ke posisi baru
+            if (animate) {
+
+                shown.filter(c => !c.hidden).forEach(c => {
+
+                    const from = before.get(c);
+                    const dx = from.x - c.offsetLeft;
+                    const dy = from.y - c.offsetTop;
+
+                    if (!dx && !dy) return;
+
+                    c.animate([
+                        { transform: `translate(${dx}px, ${dy}px)` },
+                        { transform: "none" }
+                    ], { duration: M.dur(700), easing: M.ease.spring });
+
+                });
+
+                // 4) ENTER + STAGGER
+                entering.forEach((c, i) => {
+
+                    c.animate([
+                        { opacity: 0, transform: "scale(.9) translateY(16px)" },
+                        { opacity: 1, transform: "none" }
+                    ], {
+                        duration: M.dur(600),
+                        delay: 120 + i * 70,
+                        easing: M.ease.spring,
+                        fill: "backwards"
+                    });
+
+                });
+
+                if (heightBefore !== heightAfter) {
+
+                    grid.animate([
+                        { height: heightBefore + "px" },
+                        { height: heightAfter + "px" }
+                    ], { duration: M.dur(600), easing: M.ease.soft });
+
+                }
+
+            }
+
+            if (status) {
+                const count = cards.filter(c => !c.hidden).length;
+                status.textContent = `Menampilkan ${count} paket`;
+            }
+
+        }
+
+        async function drain() {
+
+            busy = true;
+
+            while (pending !== null) {
+
+                const key = pending;
+                pending = null;
+
+                if (key === current) continue;
+
+                await run(key);
+
+                current = key;
+
+            }
+
+            busy = false;
+
+        }
+
+        chips.forEach(chip => {
+
+            chip.addEventListener("click", () => {
+
+                const key = chip.dataset.filter;
+
+                if (chip.getAttribute("aria-pressed") === "true") return;
+
+                chips.forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
+
+                indicator.to(chip);
+
+                pending = key;
+
+                if (!busy) drain();
+
+            });
+
+        });
+
+    })();
+
+
+    /* =====================================
+       SHARED ELEMENT ANTAR HALAMAN
+       Klik "Pilih Paket" -> kartu, badge, dan
+       harga di kartu itu "terbang" jadi
+       ringkasan order di payment.html
+       (View Transitions, cuma jalan lewat http/https).
+       Nama transisi dipasang pas mau pindah
+       halaman aja, supaya nggak dobel.
+    ===================================== */
+
+    let pendingCard = null;
+
+    document.addEventListener("click", e => {
+
+        const link = e.target.closest('a[href*="payment.html"]');
+
+        pendingCard = link ? link.closest(".tier-card, .tier-immortal") : null;
+
+    });
+
+    window.addEventListener("pageswap", e => {
+
+        if (!e.viewTransition || !pendingCard) return;
+
+        const target = new URL(e.activation?.entry?.url || location.href);
+
+        if (!target.pathname.endsWith("payment.html")) return;
+
+        const tagged = [
+            [pendingCard, "pkg-card"],
+            [pendingCard.querySelector(".tier-badge"), "pkg-title"],
+            [pendingCard.querySelector("h3"), "pkg-total"]
+        ].filter(([el]) => el);
+
+        tagged.forEach(([el, name]) => el.style.setProperty("view-transition-name", name));
+
+        e.viewTransition.finished.finally(() => {
+            tagged.forEach(([el]) => el.style.removeProperty("view-transition-name"));
+        });
+
+    });
 
 })();

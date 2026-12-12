@@ -8,6 +8,8 @@
 <title>4CE | Jasa Joki Rank Mobile Legends</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="motion.css">
+<script src="motion.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
@@ -1751,28 +1753,8 @@ nav.glass.scrolled{
 }
 
 
-/* REDUCED MOTION (bisa dilewati pakai ?motion=on) */
-
-@media (prefers-reduced-motion:reduce){
-
-  :root:not(.force-motion) *,
-  :root:not(.force-motion) *::before,
-  :root:not(.force-motion) *::after{
-    animation:none !important;
-    transition-duration:.01ms !important;
-  }
-
-  :root:not(.force-motion) .reveal,
-  :root:not(.force-motion) .reveal .feature{
-    opacity:1;
-    translate:none;
-  }
-
-  :root:not(.force-motion){
-    scroll-behavior:auto;
-  }
-
-}
+/* REDUCED MOTION: lihat motion.css
+   (setelan OS, tombol "Kurangi animasi", ?motion=on / ?motion=off) */
 
 
 /* =====================================
@@ -1843,6 +1825,165 @@ nav.glass.scrolled{
 .lite .button{
   transition:none;
 }
+
+/* =====================================
+   SPRING + FILTER + EMBLEM
+   (token easing --spring ada di motion.css)
+===================================== */
+
+/* kartu: lift + tilt digerakkan spring dari script.js.
+   transition transform dibuang supaya nggak dobel-halus. */
+.springy .card,
+.springy .tier-card,
+.springy .stat,
+.springy .card:hover,
+.springy .tier-card:hover,
+.springy .stat:hover{
+  transform:
+    perspective(900px)
+    translateY(var(--lift,0px))
+    rotateX(var(--rx,0deg))
+    rotateY(var(--ry,0deg));
+}
+
+.springy .card.reveal,
+.springy .tier-card.reveal,
+.springy .stat.reveal{
+  transition:
+    opacity .8s ease var(--d,0s),
+    translate .8s var(--ease-out) var(--d,0s),
+    border-color .4s,
+    box-shadow .4s;
+}
+
+/* tombol & WhatsApp: tekan/lepas pakai spring */
+.button{
+  transition:
+    transform .5s var(--spring),
+    box-shadow .35s var(--ease-out),
+    border-color .35s,
+    background .35s,
+    color .35s;
+}
+
+.whatsapp{
+  transition:transform .5s var(--spring);
+}
+
+/* pill menu geser pakai spring (overshoot dikit) */
+.nav-pill.ready{
+  transition:
+    transform .6s var(--spring),
+    width .5s var(--spring-soft);
+}
+
+
+/* grid harga: baris nggak melar waktu tingginya dianimasikan */
+.price-grid{
+  align-content:start;
+}
+
+
+/* chip filter harga */
+
+.filter-wrap{
+  display:flex;
+  justify-content:center;
+  margin:-26px 0 38px;
+}
+
+.filter{
+  position:relative;
+  display:inline-flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:2px;
+  padding:5px;
+  border-radius:26px;
+  max-width:100%;
+}
+
+.chip{
+  position:relative;
+  z-index:1;
+  border:0;
+  background:none;
+  cursor:pointer;
+  padding:9px 18px;
+  border-radius:100px;
+  font:inherit;
+  font-size:13.5px;
+  font-weight:600;
+  color:var(--text-muted);
+  transition:color .3s;
+}
+
+.chip:hover{
+  color:var(--text-primary);
+}
+
+.chip[aria-pressed="true"]{
+  color:var(--bg-deep);
+}
+
+.chip:focus-visible{
+  outline:2px solid var(--nebula-cyan);
+  outline-offset:2px;
+}
+
+.chip-ind{
+  z-index:0;
+  border-radius:100px;
+  background:linear-gradient(120deg,#fff,#d8dcff);
+  box-shadow:0 6px 18px -6px rgba(124,92,255,.6);
+}
+
+
+/* orb: klik buat ganti rank, emblem berubah bentuk */
+
+.orb-wrap{
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+
+.orb-wrap:focus-visible{
+  outline:2px solid var(--nebula-cyan);
+  outline-offset:10px;
+  border-radius:50%;
+}
+
+.rank-emblem{
+  width:64px;
+  height:64px;
+  margin-bottom:10px;
+  overflow:visible;
+  filter:drop-shadow(0 0 10px rgba(255,92,138,.45));
+}
+
+.lite .rank-emblem{
+  filter:none;
+}
+
+@media (max-width:860px){
+
+  .rank-emblem{
+    width:44px;
+    height:44px;
+    margin-bottom:6px;
+  }
+
+}
+
+
+/* footer: tombol kurangi animasi */
+
+footer .motion-row{
+  display:flex;
+  justify-content:center;
+  margin-top:18px;
+  font-size:13px;
+}
+
 
 </style>
 
@@ -1939,17 +2080,29 @@ nav.glass.scrolled{
   </div>
 
 
-  <div class="orb-wrap">
+  <div class="orb-wrap" role="button" tabindex="0" aria-label="Target rank. Tekan untuk ganti rank">
 
     <div class="orb"></div>
 
     <div class="orb-glass">
 
+      <svg class="rank-emblem" viewBox="-32 -32 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="emblem-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffb020"/>
+            <stop offset=".55" stop-color="#ff5c8a"/>
+            <stop offset="1" stop-color="#7c5cff"/>
+          </linearGradient>
+        </defs>
+        <path d="" fill="url(#emblem-grad)"/>
+      </svg>
+
+
       <div class="rank">
         Target Rank
       </div>
 
-      <div class="rank-name">
+      <div class="rank-name" aria-live="polite">
         Mythic
       </div>
 
@@ -2286,10 +2439,28 @@ nav.glass.scrolled{
   </div>
 
 
+  <div class="filter-wrap">
+
+    <div class="filter glass reveal" role="group" aria-label="Filter paket harga">
+
+      <span class="chip-ind"></span>
+
+      <button type="button" class="chip" data-filter="all" aria-pressed="true">Semua</button>
+      <button type="button" class="chip" data-filter="menuju-mythic" aria-pressed="false">Menuju Mythic</button>
+      <button type="button" class="chip" data-filter="mythical" aria-pressed="false">Mythical</button>
+      <button type="button" class="chip" data-filter="immortal" aria-pressed="false">Immortal</button>
+
+    </div>
+
+  </div>
+
+  <p class="sr-only" id="filter-status" aria-live="polite"></p>
+
+
   <div class="price-grid">
 
 
-    <div class="tier-card tier-epic glass reveal">
+    <div class="tier-card tier-epic glass reveal" data-group="menuju-mythic">
 
       <div class="tier-badge">
         Gm ➜ Epic
@@ -2341,7 +2512,7 @@ nav.glass.scrolled{
     </div>
 
 
-    <div class="tier-card tier-legend glass reveal">
+    <div class="tier-card tier-legend glass reveal" data-group="menuju-mythic">
 
       <div class="tier-badge">
         Epic ➜ Legend
@@ -2393,7 +2564,7 @@ nav.glass.scrolled{
     </div>
 
 
-    <div class="tier-card tier-mythic glass reveal">
+    <div class="tier-card tier-mythic glass reveal" data-group="menuju-mythic">
 
       <div class="tier-badge">
         Legend ➜ Mythic
@@ -2404,7 +2575,7 @@ nav.glass.scrolled{
       </h3>
 
       <div class="price">
-        Rp5K / Bintang
+        Rp3K / Bintang
       </div>
 
 
@@ -2445,7 +2616,7 @@ nav.glass.scrolled{
     </div>
 
 
-    <div class="tier-card tier-mythic glass reveal">
+    <div class="tier-card tier-mythic glass reveal" data-group="mythical">
 
       <div class="tier-badge">
         Mythic ➜ Mythical Honor
@@ -2497,7 +2668,7 @@ nav.glass.scrolled{
     </div>
 
 
-    <div class="tier-card tier-mythic glass reveal">
+    <div class="tier-card tier-mythic glass reveal" data-group="mythical">
 
       <div class="tier-badge">
         Mythical Honor ➜ Mythical Glory
@@ -2549,7 +2720,7 @@ nav.glass.scrolled{
     </div>
 
 
-    <div class="tier-immortal reveal">
+    <div class="tier-immortal reveal" data-group="immortal">
 
       <div class="tier-immortal-inner">
 
@@ -2608,7 +2779,7 @@ nav.glass.scrolled{
 
     </div>
 
-    <div class="tier-card tier-mythic glass reveal">
+    <div class="tier-card tier-mythic glass reveal" data-group="immortal">
       <div class="tier-badge">
         Mythical Immortal
       </div>
@@ -2805,6 +2976,10 @@ nav.glass.scrolled{
 
     </div>
 
+
+    <div class="motion-row">
+      <button type="button" class="motion-toggle" data-motion-toggle aria-pressed="false">Kurangi animasi</button>
+    </div>
 
     <div class="copyright">
       © 2026 4CE. All rights reserved.
