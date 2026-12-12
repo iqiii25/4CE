@@ -1118,28 +1118,33 @@
     ===================================== */
 
     let pendingCard = null;
+    let pendingCta = null;
 
     document.addEventListener("click", e => {
 
         const link = e.target.closest('a[href*="payment.html"]');
 
         pendingCard = link ? link.closest(".tier-card, .tier-immortal") : null;
+        pendingCta = link && link.classList.contains("nav-cta") ? link : null;
 
     });
 
     window.addEventListener("pageswap", e => {
 
-        if (!e.viewTransition || !pendingCard) return;
+        if (!e.viewTransition || !(pendingCard || pendingCta)) return;
 
         const target = new URL(e.activation?.entry?.url || location.href);
 
         if (!target.pathname.endsWith("payment.html")) return;
 
-        const tagged = [
+        // Kartu paket: kartu + badge + harga. Tombol Bayar di nav: tombolnya morph jadi panel ringkasan.
+        const tagged = (pendingCard ? [
             [pendingCard, "pkg-card"],
             [pendingCard.querySelector(".tier-badge"), "pkg-title"],
             [pendingCard.querySelector("h3"), "pkg-total"]
-        ].filter(([el]) => el);
+        ] : [
+            [pendingCta, "pkg-card"]
+        ]).filter(([el]) => el);
 
         tagged.forEach(([el, name]) => el.style.setProperty("view-transition-name", name));
 
