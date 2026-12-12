@@ -34,7 +34,7 @@
     if (forced === "off") return "reduced";
     if (stored === "full" || stored === "reduced") return stored;
 
-    return mq.matches ? "reduced" : "full";
+    return "full";
 
   }
 
