@@ -388,7 +388,7 @@
               <span class="seg-ind" id="seg-ind"></span>
               <label class="seg-opt">
                 <input type="radio" name="pricing" value="package" checked>
-                <span class="seg-body"><strong id="package-mode-label">Paket penuh</strong><span id="package-price-label">Rp9.000</span></span>
+                <span class="seg-body"><strong id="package-mode-label">Paket penuh</strong><span id="package-price-label">Rp22.500</span></span>
               </label>
               <label class="seg-opt">
                 <input type="radio" name="pricing" value="per-star">
@@ -472,7 +472,7 @@
             <div class="pay-box">
               <div>
                 <small>Nominal yang dibayar</small>
-                <strong class="amount" id="pay-amount" role="status">Rp9.000</strong>
+                <strong class="amount" id="pay-amount" role="status">Rp22.500</strong>
               </div>
               <button type="button" class="btn ghost small" id="copy-amount"><span id="copy-label">Salin nominal</span></button>
             </div>
@@ -528,7 +528,7 @@
             <div><dt>Tarif</dt><dd id="bd-rate">Rp1.000 / bintang</dd></div>
             <div><dt>Jumlah</dt><dd id="bd-qty">10 bintang</dd></div>
           </dl>
-          <div class="total-row"><span>Estimasi total</span><strong class="amount" id="total" role="status">Rp9.000</strong></div>
+          <div class="total-row"><span>Estimasi total</span><strong class="amount" id="total" role="status">Rp22.500</strong></div>
           <p class="total-note" id="total-note">Total mengikuti harga paket di pricelist. Nominal final dikonfirmasi admin.</p>
         </div>
       </aside>
@@ -539,7 +539,7 @@
   </main>
 
   <div class="dock" id="dock">
-    <div class="dock-total"><small>Estimasi total</small><strong class="amount" id="dock-total" role="status">Rp9.000</strong></div>
+    <div class="dock-total"><small>Estimasi total</small><strong class="amount" id="dock-total" role="status">Rp22.500</strong></div>
     <button type="button" class="btn ghost" id="dock-back" hidden aria-label="Kembali">←</button>
     <button type="button" class="btn primary" id="dock-next">Lanjut: isi data</button>
   </div>
@@ -553,13 +553,13 @@
       const STORE_KEY = '4ce-order';
 
       const packages = {
-        'gm-epic':        { name: 'Grandmaster → Epic',                 tag: 'Epic',     tone: 'epic',     fixed: 9000,  perStar: 1000,  bundleStars: 25,  fixedListed: true,  features: ['Aman', 'Proses cepat', 'Estimasi kurang dari 1 hari'] },
+        'gm-epic':        { name: 'Grandmaster → Epic',                 tag: 'Epic',     tone: 'epic',     fixed: 22500, perStar: 1000,  bundleStars: 25,  fixedListed: true,  features: ['Aman', 'Proses cepat', 'Estimasi kurang dari 1 hari'] },
         'epic-legend':    { name: 'Epic → Legend',                      tag: 'Legend',   tone: 'legend',   fixed: 45000,  perStar: 2000,  bundleStars: 25,  fixedListed: true,  features: ['Fast process', 'Win rate tinggi', 'Update progress'] },
-        'legend-mythic':  { name: 'Legend → Mythic',                    tag: 'Mythic',   tone: 'mythic',   fixed: 54000,  perStar: 3000,  bundleStars: 25,  fixedListed: true,  features: ['Aman', 'Pro player', 'Estimasi 1 hari'] },
-        'mythic-honor':   { name: 'Mythic → Mythical Honor',            tag: 'Mythical', tone: 'mythic',   perStar: 4000,  bundleStars: 25,  fixedListed: false, features: ['Pro player', 'Update progress', 'Fast process'] },
-        'honor-glory':    { name: 'Mythical Honor → Mythical Glory',    tag: 'Mythical', tone: 'mythic',   perStar: 6000,  bundleStars: 25,  fixedListed: false, features: ['Player berpengalaman', 'Prioritas pengerjaan', 'Update progress'] },
-        'glory-immortal': { name: 'Mythical Glory → Mythical Immortal', tag: 'Immortal', tone: 'immortal', perStar: 8000,  bundleStars: 50,  fixedListed: false, features: ['High rank player', 'Prioritas pengerjaan', 'Garansi'] },
-        'immortal-200':   { name: 'Mythical Immortal → 200 Bintang',    tag: 'Immortal', tone: 'immortal', perStar: 12000, bundleStars: 100, fixedListed: false, features: ['Lanjutan rank Immortal', 'Maksimal 100 bintang', 'Prioritas pengerjaan'] }
+        'legend-mythic':  { name: 'Legend → Mythic',                    tag: 'Mythic',   tone: 'mythic',   fixed: 67500, perStar: 3000,  bundleStars: 25,  fixedListed: true,  features: ['Aman', 'Pro player', 'Estimasi 1 hari'] },
+        'mythic-honor':   { name: 'Mythic → Mythical Honor',            tag: 'Mythical', tone: 'mythic',   fixed: 90000,  perStar: 4000,  bundleStars: 25,  fixedListed: true, features: ['Pro player', 'Update progress', 'Fast process'] },
+        'honor-glory':    { name: 'Mythical Honor → Mythical Glory',    tag: 'Mythical', tone: 'mythic',   fixed: 135000, perStar: 6000,  bundleStars: 25,  fixedListed: true, features: ['Player berpengalaman', 'Prioritas pengerjaan', 'Update progress'] },
+        'glory-immortal': { name: 'Mythical Glory → Mythical Immortal', tag: 'Immortal', tone: 'immortal', fixed: 360000, perStar: 8000,  bundleStars: 50,  fixedListed: true, features: ['High rank player', 'Prioritas pengerjaan', 'Garansi'] },
+        'immortal-200':   { name: 'Mythical Immortal → 200 Bintang',    tag: 'Immortal', tone: 'immortal', fixed: 1080000, perStar: 12000, bundleStars: 100, fixedListed: true, features: ['Lanjutan rank Immortal', 'Maksimal 100 bintang', 'Prioritas pengerjaan'] }
       };
 
       const $ = (s, r = document) => r.querySelector(s);
