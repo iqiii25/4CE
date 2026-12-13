@@ -1879,46 +1879,32 @@ nav.glass.scrolled{
 
 
 /* tombol Bayar: halaman lain, jadi dipisah dari pill menu section */
-
-/* =====================================
-   TOMBOL BAYAR
-   Animasi hover + press spring
-===================================== */
-
 nav a.nav-cta,
-nav a.nav-cta:hover {
-  flex-shrink: 0;
-  padding: 9px 22px;
-  color: #fff;
-  font-weight: 600;
-  background: linear-gradient(120deg, var(--nebula-violet), #5b8cff);
-  box-shadow: 0 8px 20px -8px rgba(124, 92, 255, .8);
-
-  transition:
-    transform .45s var(--spring),
-    box-shadow .3s ease;
+nav a.nav-cta:hover{
+  flex-shrink:0;
+  padding:9px 22px;
+  color:#fff;
+  font-weight:600;
+  background:linear-gradient(120deg,var(--nebula-violet),#5b8cff);
+  box-shadow:0 8px 20px -8px rgba(124,92,255,.8);
+  transition:transform .5s var(--spring),box-shadow .3s;
 }
 
-/* Efek saat kursor diarahkan */
-nav a.nav-cta:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 26px -8px rgba(124, 92, 255, .95);
+nav a.nav-cta:hover{
+  transform:translateY(-2px);
+  box-shadow:0 12px 26px -8px rgba(124,92,255,.95);
 }
 
-/* Efek saat tombol ditekan */
-nav a.nav-cta:active {
-  transform: translateY(4px) scale(.96);
-  box-shadow: 0 3px 10px -5px rgba(124, 92, 255, .8);
+nav a.nav-cta:active{
+  transform:scale(.95);
 }
 
-/* Tampilan HP */
-@media (max-width: 860px) {
-  nav a.nav-cta {
-    padding: 8px 14px;
-    font-size: 11px;
+@media (max-width:860px){
+  nav a.nav-cta{
+    padding:8px 14px;
+    font-size:11px;
   }
 }
-
 
 
 /* grid harga: baris nggak melar waktu tingginya dianimasikan */
@@ -3006,10 +2992,10 @@ footer .motion-row{
 
 
       <a
-        href="https://instagram.com/4ceeeexi"
+        href="https://www.instagram.com/4ceeeexi"
         target="_blank" rel="noopener noreferrer"
       >
-        Instagram : @4CE
+        Instagram : @4ceeeexi
       </a>
 
 
