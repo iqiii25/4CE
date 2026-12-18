@@ -1,64 +1,199 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Lacak status orderan joki 4CE pakai nomor antrian.">
+<meta name="theme-color" content="#0a0b1a">
 <title>Lacak Orderan | 4CE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supa.js"></script>
 <style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0b1a;color:#f2f2f2;font-family:'Segoe UI',Arial,sans-serif;padding:20px;box-sizing:border-box}
-  .card{width:min(420px,100%);padding:28px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(10,10,14,.9)}
-  h1{font-size:22px;margin:0 0 6px}
-  p.sub{color:#9a9fbd;font-size:14px;margin:0 0 18px}
-  input{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#050508;color:#fff;font-size:16px;text-transform:uppercase;box-sizing:border-box}
-  button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#fff;color:#0a0b1a;font-weight:700;cursor:pointer}
-  .result{margin-top:18px;padding:16px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);font-size:15px;line-height:1.6}
-  .status{font-weight:700;font-size:18px}
-  .err{color:#ff7a90;font-size:14px;margin-top:12px}
+  :root{--text:#f4f5fb;--muted:#9a9fbd;--dim:#6d7295;--line:rgba(255,255,255,.14);--glass:rgba(255,255,255,.06);--cyan:#22d3ee;--red:#ff7a90;--green:#7fe0a8;--amber:#ffcf7d}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:#0a0b1a;color:var(--text);font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif}
+  h1,h2,.q{font-family:'Space Grotesk',Arial,sans-serif}
+  button,input{font:inherit}
+  .aurora{position:fixed;inset:-8%;z-index:-1;background:
+    radial-gradient(650px 500px at 12% -5%,rgba(124,92,255,.32),transparent 60%),
+    radial-gradient(600px 480px at 90% 8%,rgba(34,211,238,.18),transparent 60%),
+    linear-gradient(180deg,#0a0b1a,#0f0a24)}
+  .glass{border:1px solid var(--line);background:var(--glass);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 20px 40px -24px rgba(0,0,0,.65);border-radius:18px}
+
+  header{width:min(560px,calc(100% - 28px));margin:18px auto 0;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-radius:100px}
+  header img{width:90px;display:block}
+  header a{color:var(--text);text-decoration:none;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:100px;border:1px solid var(--line)}
+  header a:hover{background:rgba(255,255,255,.1)}
+
+  main{width:min(560px,calc(100% - 28px));margin:26px auto 60px}
+  .card{padding:clamp(20px,4vw,30px)}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--cyan);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+  .eyebrow::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px 2px var(--cyan)}
+  h1{margin:0;font-size:clamp(26px,5vw,34px);letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:14.5px;line-height:1.6;margin:10px 0 22px}
+
+  .search{display:flex;gap:10px;flex-wrap:wrap}
+  .search input{flex:1 1 200px;min-width:0;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:#050508;color:var(--text);font-size:16px;letter-spacing:.06em;text-transform:uppercase;outline:none;transition:border-color .3s,box-shadow .3s}
+  .search input::placeholder{text-transform:none;letter-spacing:0;color:var(--dim)}
+  .search input:focus{border-color:rgba(34,211,238,.7);box-shadow:0 0 0 3px rgba(34,211,238,.12)}
+  .search button{flex:0 0 auto;padding:14px 22px;border:0;border-radius:12px;background:linear-gradient(120deg,#fff,#d9defc);color:#0a0b1a;font-weight:700;cursor:pointer;transition:transform .3s}
+  .search button:hover{transform:translateY(-2px)}
+  .search button:active{transform:scale(.97)}
+  .search button:disabled{opacity:.6;cursor:default;transform:none}
+  .hint{color:var(--dim);font-size:12.5px;margin-top:10px}
+
+  .msg{margin-top:20px;padding:14px 16px;border-radius:12px;font-size:14px;line-height:1.6}
+  .msg.err{background:rgba(255,122,144,.1);border:1px solid rgba(255,122,144,.35);color:#ffc4cf}
+
+  .result{margin-top:22px;padding:20px;border-radius:16px;border:1px solid var(--line);background:rgba(8,9,23,.55);animation:up .5s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .res-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .res-q{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px}
+  .res-pkg{color:var(--muted);font-size:13.5px;margin-top:4px}
+  .badge{padding:7px 13px;border-radius:100px;font-size:12.5px;font-weight:700;border:1px solid}
+  .b-menunggu{color:var(--amber);border-color:rgba(255,207,125,.5);background:rgba(255,207,125,.08)}
+  .b-diterima{color:#7fd3ff;border-color:rgba(127,211,255,.5);background:rgba(127,211,255,.08)}
+  .b-dikerjakan{color:#c9a2ff;border-color:rgba(201,162,255,.5);background:rgba(201,162,255,.08)}
+  .b-selesai{color:var(--green);border-color:rgba(127,224,168,.5);background:rgba(127,224,168,.08)}
+  .b-dibatalkan{color:var(--red);border-color:rgba(255,122,144,.5);background:rgba(255,122,144,.08)}
+
+  /* timeline langkah */
+  .steps{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:0}
+  .steps li{position:relative;padding:0 0 18px 34px;color:var(--dim);font-size:14px}
+  .steps li:last-child{padding-bottom:0}
+  .steps li::before{content:'';position:absolute;left:8px;top:6px;width:12px;height:12px;border-radius:50%;border:2px solid #3a3f63;background:#0a0b1a;z-index:1}
+  .steps li::after{content:'';position:absolute;left:13px;top:18px;bottom:-6px;width:2px;background:#25294a}
+  .steps li:last-child::after{display:none}
+  .steps li.done{color:var(--text)}
+  .steps li.done::before{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px rgba(34,211,238,.6)}
+  .steps li.done::after{background:var(--cyan)}
+  .steps li.now{color:var(--text);font-weight:700}
+  .steps li.now::before{background:#fff;border-color:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.15)}
+  .steps small{display:block;color:var(--dim);font-weight:500;font-size:12.5px;margin-top:2px}
+
+  .upd{color:var(--dim);font-size:12.5px;margin-top:18px}
+  .wa{display:inline-flex;margin-top:16px;padding:11px 16px;border-radius:12px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
+  .wa:hover{background:rgba(255,255,255,.08)}
+  .foot{text-align:center;color:var(--dim);font-size:12.5px;margin-top:22px}
+
+  @media (max-width:420px){
+    header{padding:8px 12px}
+    header img{width:74px}
+    .search button{width:100%}
+    .res-q{font-size:19px}
+  }
 </style></head>
 <body>
-<div class="card">
-  <h1>Lacak Orderan</h1>
-  <p class="sub">Masukin nomor antrian kamu, contoh <b>4CE-0042</b>.</p>
-  <input id="q" placeholder="4CE-0000" maxlength="12" autocomplete="off">
-  <button id="go">Cek status</button>
-  <div id="out"></div>
-</div>
-<script>
-  const out = document.getElementById('out');
-  const LABEL = {
-    menunggu: 'Menunggu konfirmasi admin',
-    diterima: 'Order diterima',
-    dikerjakan: 'Sedang dikerjakan',
-    selesai: 'Sudah selesai',
-    dibatalkan: 'Dibatalkan'
-  };
+<div class="aurora"></div>
 
-  async function cek() {
-    const q = document.getElementById('q').value.trim().toUpperCase();
-    if (!/^4CE-\d{4,}$/.test(q)) {
-      out.innerHTML = '<p class="err">Format nomor antrian salah.</p>';
-      return;
-    }
-    out.innerHTML = '<div class="result">Mengecek...</div>';
-    const { data, error } = await sb.rpc('lacak_order', { p_queue: q });
-    if (error) {
-      out.innerHTML = '<p class="err">Gagal mengecek. Coba lagi nanti.</p>';
-      return;
-    }
-    const row = data && data[0];
-    if (!row) {
-      out.innerHTML = '<p class="err">Nomor antrian tidak ditemukan.</p>';
-      return;
-    }
-    const tgl = new Date(row.updated_at).toLocaleString('id-ID');
-    out.innerHTML = `<div class="result">
-      <div>${row.queue_no}</div>
-      <div style="color:#9a9fbd;font-size:13px">${row.package}</div>
-      <div class="status" style="margin-top:8px">${LABEL[row.status] || row.status}</div>
-      <div style="color:#9a9fbd;font-size:12px;margin-top:6px">Terakhir diperbarui: ${tgl}</div>
-    </div>`;
+<header class="glass">
+  <a href="index.html" style="border:0;padding:0"><img src="image/logo-4ce.png" alt="4CE"></a>
+  <a href="index.html">Beranda</a>
+</header>
+
+<main>
+  <section class="card glass">
+    <div class="eyebrow">Lacak Orderan</div>
+    <h1>Cek status pesanan kamu</h1>
+    <p class="sub">Masukkan nomor antrian yang kamu terima saat konfirmasi order, contohnya <b>4CE-0042</b>.</p>
+
+    <form class="search" id="form" autocomplete="off">
+      <input id="q" name="q" type="text" inputmode="text" maxlength="12" placeholder="4CE-0000" aria-label="Nomor antrian" required>
+      <button type="submit" id="go">Cek status</button>
+    </form>
+    <div class="hint">Nomor antrian ada di pesan WA setelah kamu konfirmasi order.</div>
+
+    <div id="out" aria-live="polite"></div>
+  </section>
+
+  <p class="foot">Ada kendala? <a href="https://wa.me/6285178092826" target="_blank" rel="noopener" style="color:var(--text)">Chat admin 4CE</a></p>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  const LABEL = { menunggu: 'Menunggu', diterima: 'Diterima', dikerjakan: 'Dikerjakan', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
+  const FLOW = [
+    { key: 'menunggu',   title: 'Menunggu konfirmasi', desc: 'Order sudah masuk, admin sedang mengecek.' },
+    { key: 'diterima',   title: 'Order diterima',      desc: 'Admin sudah mengonfirmasi detail dan nominal.' },
+    { key: 'dikerjakan', title: 'Sedang dikerjakan',   desc: 'Jasa sedang berjalan.' },
+    { key: 'selesai',    title: 'Selesai',             desc: 'Pesanan sudah selesai.' }
+  ];
+
+  const fmtTime = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+  function showError(text) {
+    $('out').innerHTML = `<div class="msg err">${esc(text)}</div>`;
   }
 
-  document.getElementById('go').addEventListener('click', cek);
-  document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') cek(); });
+  function renderResult(row) {
+    const status = row.status;
+    const idx = FLOW.findIndex(s => s.key === status);
+
+    let steps;
+    if (status === 'dibatalkan') {
+      steps = `<ul class="steps"><li class="now">Dibatalkan<small>Order ini dibatalkan. Hubungi admin kalau ada pertanyaan.</small></li></ul>`;
+    } else {
+      steps = `<ul class="steps">${FLOW.map((s, i) => {
+        const cls = i < idx ? 'done' : (i === idx ? 'now' : '');
+        const desc = i === idx ? s.desc : (i < idx ? '' : '');
+        return `<li class="${cls}">${s.title}${desc ? `<small>${desc}</small>` : ''}</li>`;
+      }).join('')}</ul>`;
+    }
+
+    $('out').innerHTML = `
+      <div class="result">
+        <div class="res-top">
+          <div>
+            <div class="res-q">${esc(row.queue_no)}</div>
+            <div class="res-pkg">${esc(row.package)}</div>
+          </div>
+          <span class="badge b-${esc(status)}">${LABEL[status] || esc(status)}</span>
+        </div>
+        ${steps}
+        <div class="upd">Terakhir diperbarui: ${fmtTime(row.updated_at)}</div>
+        <a class="wa" href="https://wa.me/6285178092826" target="_blank" rel="noopener">Tanya admin di WhatsApp</a>
+      </div>`;
+  }
+
+  async function cek(e) {
+    if (e) e.preventDefault();
+    const q = $('q').value.trim().toUpperCase().replace(/\s+/g, '');
+    $('q').value = q;
+
+    if (!/^4CE-\d{4,}$/.test(q)) {
+      showError('Format nomor antrian salah. Contoh yang benar: 4CE-0042.');
+      return;
+    }
+
+    $('go').disabled = true;
+    $('go').textContent = 'Mengecek...';
+    $('out').innerHTML = '';
+
+    try {
+      if (!window.sb) throw new Error('koneksi');
+      const { data, error } = await sb.rpc('lacak_order', { p_queue: q });
+      if (error) throw error;
+
+      const row = data && data[0];
+      if (!row) {
+        showError('Nomor antrian tidak ditemukan. Cek lagi nomornya di pesan WA kamu.');
+      } else {
+        renderResult(row);
+      }
+    } catch (err) {
+      showError('Gagal mengecek status. Coba lagi sebentar lagi.');
+    } finally {
+      $('go').disabled = false;
+      $('go').textContent = 'Cek status';
+    }
+  }
+
+  $('form').addEventListener('submit', cek);
+
+  // dari link WA / URL: lacak.html?q=4CE-0042
+  const preset = new URLSearchParams(location.search).get('q');
+  if (preset) { $('q').value = preset; cek(); }
 </script>
 </body></html>

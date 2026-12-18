@@ -1929,6 +1929,52 @@ nav .nav-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
   nav a.nav-track{padding:8px 12px;font-size:11px}
 }
 
+
+/* ===== NAV RESPONSIVE (HP & PC) ===== */
+nav.glass{
+  width:min(960px,94%);
+  flex-wrap:wrap;
+  gap:10px 14px;
+  padding:12px 18px;
+}
+nav.glass > img{flex-shrink:0}
+nav.glass .nav-actions{margin-left:auto}
+nav.glass ul{
+  overflow-x:auto;
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+  max-width:100%;
+}
+nav.glass ul::-webkit-scrollbar{display:none}
+nav.glass ul li{flex-shrink:0}
+
+@media (max-width:860px){
+  nav.glass{
+    top:10px;
+    width:calc(100% - 20px);
+    padding:10px 12px;
+    border-radius:22px;
+  }
+  nav.glass > img{width:64px}
+  nav.glass ul{
+    order:3;
+    width:100%;
+    flex:none;
+    justify-content:flex-start;
+    padding:4px;
+  }
+  nav.glass ul a{padding:8px 12px;font-size:12px}
+  nav.glass .nav-actions{gap:6px}
+  nav.glass a.nav-track,
+  nav.glass a.nav-cta{padding:8px 12px;font-size:12px}
+}
+
+@media (max-width:380px){
+  nav.glass > img{width:52px}
+  nav.glass a.nav-track{padding:7px 9px;font-size:11px}
+  nav.glass a.nav-cta{padding:7px 12px;font-size:11px}
+}
+
 /* grid harga: baris nggak melar waktu tingginya dianimasikan */
 .price-grid{
   align-content:start;
