@@ -459,7 +459,7 @@
                     id="wa-phone"
                     name="wa-phone"
                     type="text"
-                    maxlength="16"
+                    maxlength="15"
                     placeholder="Contoh: 081234567890"
                     inputmode="numeric"
                     pattern="[0-9]*"
@@ -784,7 +784,7 @@
         name: { el: $('#player-name'), rule: v => v.trim().length >= 2 ? '' : 'Isi nickname minimal 2 karakter.' },
         uid:  { el: $('#game-id'),     rule: v => /^\d{5,15}$/.test(v.trim()) ? '' : 'User ID harus angka saja, 5–15 digit.' },
         sid:  { el: $('#server-id'),   rule: v => v.trim() === '' || /^\d{1,6}$/.test(v.trim()) ? '' : 'Server ID harus angka saja, maksimal 6 digit.' },
-        phone: { el: $('#wa-phone'),    rule: v => /^(0|62)[0-9]{9,13}$/.test(v.replace(/[\s-]/g, '')) ? '' : 'Nomor WA harus diawali 08 atau 62, 10–15 digit.' }
+        phone: {el: $('#wa-phone'),    rule: v => {const clean = v.replace(/\D/g, '');return /^(08|62)[0-9]{8,13}$/.test(clean)? '': 'Nomor WA harus diawali 08 atau 62, 10–15 digit.';}}
       };
 
       const touched = new Set();
