@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="motion.css">
   <script src="motion.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supa.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1024,12 +1026,34 @@
       const iconSpring = M.spring(ARROW, { stiffness: 170, damping: 14 }, v => submitLine.setAttribute('points', toPoints(v)));
       let resetTimer = 0;
 
-      $('#submit-btn').addEventListener('click', () => {
+      $('#submit-btn').addEventListener('click', async () => {
         const { p, per, qty, total } = calc();
         const sid = fields.sid.el.value.trim() || 'Belum diisi';
 
+        // buka jendela WA dulu (biar nggak kena popup blocker), URL diisi setelah nomor antrian dapat
+        const waWin = window.open('', '_blank');
+        if (waWin) waWin.opener = null;
+
+        let queue = null;
+        try {
+          const { data, error } = await sb.rpc('buat_order', {
+            p_package: p.name,
+            p_scheme: per ? 'per-star' : 'package',
+            p_stars: qty,
+            p_total: total,
+            p_nickname: fields.name.el.value.trim(),
+            p_user_id: fields.uid.el.value.trim(),
+            p_server_id: sid === 'Belum diisi' ? '' : sid
+          });
+          if (error) throw error;
+          queue = data;
+        } catch (err) {
+          console.error(err);
+        }
+
         const message = [
           'Halo Admin 4CE, saya mau konfirmasi order:',
+          queue ? `No. Antrian: ${queue}` : 'No. Antrian: (gagal dibuat, mohon dicek)',
           '',
           `Paket: ${p.name}`,
           `Skema: ${per ? `${qty} bintang × ${fmt(p.perStar)}/bintang` : `Paket penuh (${qty} bintang)`}`,
@@ -1042,7 +1066,11 @@
           'Mohon konfirmasi nominal final sebelum saya membayar.'
         ].join('\n');
 
-        window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+        const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
+        if (waWin) waWin.location.href = waUrl;
+        else window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+        if (queue) M.toast(`Nomor antrian kamu: ${queue}`, { duration: 6000 });
 
         iconSpring.to(CHECK);
         M.swapText(submitLabel, 'WhatsApp dibuka');

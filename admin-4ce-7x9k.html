@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin 4CE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supa.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:#0a0b1a;color:#f2f2f2;font-family:'Segoe UI',Arial,sans-serif;padding:20px}
+  .box{max-width:460px;margin:60px auto;padding:26px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(10,10,14,.9)}
+  h1{font-size:20px;margin:0 0 16px}
+  label{display:block;font-size:13px;color:#9a9fbd;margin:12px 0 6px}
+  input{width:100%;padding:11px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:#050508;color:#fff;font-size:15px}
+  button{padding:10px 16px;border:0;border-radius:9px;background:#fff;color:#0a0b1a;font-weight:700;cursor:pointer}
+  button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;vertical-align:top}
+  th{color:#9a9fbd;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  select{padding:7px;border-radius:8px;background:#050508;color:#fff;border:1px solid rgba(255,255,255,.2)}
+  .muted{color:#9a9fbd;font-size:12px}
+  .msg{color:#ff7a90;font-size:13px;margin-top:10px}
+  .ok{color:#7fe0a8}
+  .wrap{max-width:1100px;margin:0 auto}
+</style></head>
+<body>
+
+<div id="login" class="box" hidden>
+  <h1>Login Admin</h1>
+  <label>Email</label>
+  <input id="email" type="email" autocomplete="username">
+  <label>Password</label>
+  <input id="pass" type="password" autocomplete="current-password">
+  <div style="margin-top:16px"><button id="btnLogin">Masuk</button></div>
+  <div id="loginMsg" class="msg"></div>
+</div>
+
+<div id="app" class="wrap" hidden>
+  <div class="top">
+    <h1 style="margin:0">Daftar Order</h1>
+    <div style="display:flex;gap:8px">
+      <button class="ghost" id="btnReload">Refresh</button>
+      <button class="ghost" id="btnLogout">Keluar</button>
+    </div>
+  </div>
+  <div id="notice" class="msg"></div>
+  <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th>Antrian</th><th>Waktu</th><th>Paket</th><th>Skema</th><th>Total</th>
+        <th>Nickname</th><th>User ID</th><th>Server</th><th>Status</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const STATUS = ['menunggu', 'diterima', 'dikerjakan', 'selesai', 'dibatalkan'];
+  const STATUS_LABEL = { menunggu: 'Menunggu', diterima: 'Diterima', dikerjakan: 'Dikerjakan', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
+  const rupiah = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
+
+  const $ = id => document.getElementById(id);
+
+  function showLogin() {
+    $('app').hidden = true;
+    $('login').hidden = false;
+  }
+
+  function showApp() {
+    $('login').hidden = true;
+    $('app').hidden = false;
+    loadOrders();
+  }
+
+  async function loadOrders() {
+    $('notice').textContent = '';
+    $('rows').innerHTML = '<tr><td colspan="9">Memuat...</td></tr>';
+
+    const { data, error } = await sb.from('orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      $('rows').innerHTML = '';
+      $('notice').textContent = 'Gagal memuat data: ' + error.message;
+      return;
+    }
+
+    if (!data.length) {
+      $('rows').innerHTML = '<tr><td colspan="9" class="muted">Belum ada order.</td></tr>';
+      return;
+    }
+
+    $('rows').innerHTML = data.map(o => `
+      <tr data-id="${o.id}">
+        <td><b>${o.queue_no}</b></td>
+        <td class="muted">${new Date(o.created_at).toLocaleString('id-ID')}</td>
+        <td>${o.package}</td>
+        <td>${o.scheme === 'per-star' ? `${o.stars} bintang` : 'Paket penuh'}</td>
+        <td>${rupiah(o.total)}</td>
+        <td>${o.nickname}</td>
+        <td>${o.user_id}</td>
+        <td>${o.server_id || '-'}</td>
+        <td>
+          <select class="st">
+            ${STATUS.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}
+          </select>
+        </td>
+      </tr>`).join('');
+  }
+
+  // ubah status langsung saat dropdown diganti
+  $('rows').addEventListener('change', async e => {
+    if (!e.target.classList.contains('st')) return;
+    const tr = e.target.closest('tr');
+    const id = tr.dataset.id;
+    const status = e.target.value;
+
+    const { error } = await sb.from('orders').update({ status }).eq('id', id);
+
+    if (error) {
+      $('notice').className = 'msg';
+      $('notice').textContent = 'Gagal mengubah status: ' + error.message;
+      loadOrders();
+    } else {
+      $('notice').className = 'msg ok';
+      $('notice').textContent = 'Status diperbarui.';
+    }
+  });
+
+  $('btnLogin').addEventListener('click', async () => {
+    $('loginMsg').textContent = '';
+    const { error } = await sb.auth.signInWithPassword({
+      email: $('email').value.trim(),
+      password: $('pass').value
+    });
+    if (error) $('loginMsg').textContent = 'Email atau password salah.';
+    else showApp();
+  });
+
+  $('pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+  $('btnReload').addEventListener('click', loadOrders);
+  $('btnLogout').addEventListener('click', async () => {
+    await sb.auth.signOut();
+    showLogin();
+  });
+
+  // cek sesi saat halaman dibuka
+  (async () => {
+    const { data } = await sb.auth.getSession();
+    if (data.session) showApp(); else showLogin();
+  })();
+</script>
+</body></html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cek Status Order | 4CE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supa.js"></script>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0b1a;color:#f2f2f2;font-family:'Segoe UI',Arial,sans-serif;padding:20px;box-sizing:border-box}
+  .card{width:min(420px,100%);padding:28px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(10,10,14,.9)}
+  h1{font-size:22px;margin:0 0 6px}
+  p.sub{color:#9a9fbd;font-size:14px;margin:0 0 18px}
+  input{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#050508;color:#fff;font-size:16px;text-transform:uppercase;box-sizing:border-box}
+  button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#fff;color:#0a0b1a;font-weight:700;cursor:pointer}
+  .result{margin-top:18px;padding:16px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);font-size:15px;line-height:1.6}
+  .status{font-weight:700;font-size:18px}
+  .err{color:#ff7a90;font-size:14px;margin-top:12px}
+</style></head>
+<body>
+<div class="card">
+  <h1>Cek Status Order</h1>
+  <p class="sub">Masukin nomor antrian kamu, contoh <b>4CE-0042</b>.</p>
+  <input id="q" placeholder="4CE-0000" maxlength="12" autocomplete="off">
+  <button id="go">Cek status</button>
+  <div id="out"></div>
+</div>
+<script>
+  const out = document.getElementById('out');
+  const LABEL = {
+    menunggu: 'Menunggu konfirmasi admin',
+    diterima: 'Order diterima',
+    dikerjakan: 'Sedang dikerjakan',
+    selesai: 'Sudah selesai',
+    dibatalkan: 'Dibatalkan'
+  };
+
+  async function cek() {
+    const q = document.getElementById('q').value.trim().toUpperCase();
+    if (!/^4CE-\d{4,}$/.test(q)) {
+      out.innerHTML = '<p class="err">Format nomor antrian salah.</p>';
+      return;
+    }
+    out.innerHTML = '<div class="result">Mengecek...</div>';
+    const { data, error } = await sb.rpc('lacak_order', { p_queue: q });
+    if (error) {
+      out.innerHTML = '<p class="err">Gagal mengecek. Coba lagi nanti.</p>';
+      return;
+    }
+    const row = data && data[0];
+    if (!row) {
+      out.innerHTML = '<p class="err">Nomor antrian tidak ditemukan.</p>';
+      return;
+    }
+    const tgl = new Date(row.updated_at).toLocaleString('id-ID');
+    out.innerHTML = `<div class="result">
+      <div>${row.queue_no}</div>
+      <div style="color:#9a9fbd;font-size:13px">${row.package}</div>
+      <div class="status" style="margin-top:8px">${LABEL[row.status] || row.status}</div>
+      <div style="color:#9a9fbd;font-size:12px;margin-top:6px">Terakhir diperbarui: ${tgl}</div>
+    </div>`;
+  }
+
+  document.getElementById('go').addEventListener('click', cek);
+  document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') cek(); });
+</script>
+</body></html>
