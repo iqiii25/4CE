@@ -454,11 +454,25 @@
 
             <div class="field">
               <label for="wa-phone">Nomor WA kamu</label>
-              <div class="input-wrap">
-                <input id="wa-phone" name="wa-phone" type="tel" maxlength="16" placeholder="Contoh: 081234567890" inputmode="tel" autocomplete="tel" aria-describedby="wa-phone-msg">
-                <span class="ok-mark" aria-hidden="true">✓</span>
+                <div class="input-wrap">
+                  <input
+                    id="wa-phone"
+                    name="wa-phone"
+                    type="text"
+                    maxlength="16"
+                    placeholder="Contoh: 081234567890"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    autocomplete="tel"
+                    aria-describedby="wa-phone-msg"
+                    oninput="this.value = this.value.replace(/\D/g, '')">
+                      <span class="ok-mark" aria-hidden="true">✓</span>
+                  </div>
+              <div class="collapse msg" data-open="false">
+                <div class="collapse-inner">
+                  <p class="msg-text" id="wa-phone-msg" aria-live="polite"></p>
+                </div>
               </div>
-              <div class="collapse msg" data-open="false"><div class="collapse-inner"><p class="msg-text" id="wa-phone-msg" aria-live="polite"></p></div></div>
             </div>
 
             <label class="check"><input type="checkbox" id="remember" checked> Ingat nickname dan ID di perangkat ini untuk order berikutnya</label>
