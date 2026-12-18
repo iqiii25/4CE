@@ -1,152 +1,343 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Admin 4CE</title>
+<title>Admin | 4CE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supa.js"></script>
 <style>
+  :root{--bg:#0a0b1a;--text:#f4f5fb;--muted:#9a9fbd;--dim:#6d7295;--line:rgba(255,255,255,.14);--glass:rgba(255,255,255,.06);--violet:#7c5cff;--cyan:#22d3ee;--red:#ff7a90;--green:#7fe0a8}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;background:#0a0b1a;color:#f2f2f2;font-family:'Segoe UI',Arial,sans-serif;padding:20px}
-  .box{max-width:460px;margin:60px auto;padding:26px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(10,10,14,.9)}
-  h1{font-size:20px;margin:0 0 16px}
-  label{display:block;font-size:13px;color:#9a9fbd;margin:12px 0 6px}
-  input{width:100%;padding:11px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:#050508;color:#fff;font-size:15px}
-  button{padding:10px 16px;border:0;border-radius:9px;background:#fff;color:#0a0b1a;font-weight:700;cursor:pointer}
-  button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)}
-  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif}
+  h1,h2,h3,.big{font-family:'Space Grotesk',Arial,sans-serif}
+  button,input,select{font:inherit}
+  .aurora{position:fixed;inset:-8%;z-index:-1;background:
+    radial-gradient(650px 500px at 12% -5%,rgba(124,92,255,.32),transparent 60%),
+    radial-gradient(600px 480px at 90% 8%,rgba(34,211,238,.18),transparent 60%),
+    linear-gradient(180deg,#0a0b1a,#0f0a24)}
+  .glass{border:1px solid var(--line);background:var(--glass);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 20px 40px -24px rgba(0,0,0,.65);border-radius:16px}
+
+  .topbar{width:min(1180px,calc(100% - 28px));margin:14px auto 0;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-radius:100px}
+  .brand img{height:auto;width:100px;display:block}
+  .tabs{display:flex;gap:6px}
+  .tab{padding:9px 18px;border-radius:100px;border:1px solid transparent;background:none;color:var(--muted);cursor:pointer;font-weight:600;font-size:14px}
+  .tab[aria-selected="true"]{background:linear-gradient(120deg,#fff,#d8dcff);color:#0a0b1a}
+  .btn{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--text);cursor:pointer;font-weight:600;font-size:13.5px}
+  .btn.primary{background:linear-gradient(120deg,#fff,#d9defc);color:#0a0b1a;border:0}
+  .btn:disabled{opacity:.5;cursor:default}
+
+  main{width:min(1180px,calc(100% - 28px));margin:22px auto 60px}
+  .panel{padding:22px}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .head h2{margin:0;font-size:22px}
+  .muted{color:var(--muted);font-size:13px}
+
+  input.txt,select.sel,input.num{background:#050508;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 12px;outline:none}
+  input.txt:focus,select.sel:focus,input.num:focus{border-color:rgba(34,211,238,.7)}
+  input.txt{width:min(360px,100%)}
+  input.num{width:110px}
+
+  .tablewrap{overflow-x:auto}
   table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;vertical-align:top}
-  th{color:#9a9fbd;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
-  select{padding:7px;border-radius:8px;background:#050508;color:#fff;border:1px solid rgba(255,255,255,.2)}
-  .muted{color:#9a9fbd;font-size:12px}
-  .msg{color:#ff7a90;font-size:13px;margin-top:10px}
-  .ok{color:#7fe0a8}
-  .wrap{max-width:1100px;margin:0 auto}
+  th,td{padding:11px 10px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;vertical-align:middle}
+  th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+  tr.fresh td{animation:fresh 1.6s ease-out}
+  @keyframes fresh{from{background:rgba(34,211,238,.18)}to{background:transparent}}
+  .q{font-family:'Space Grotesk',sans-serif;font-weight:700;white-space:nowrap}
+  .wa{color:var(--cyan);text-decoration:none}
+  .st-menunggu{color:#ffcf7d}.st-diterima{color:#7fd3ff}.st-dikerjakan{color:#c9a2ff}.st-selesai{color:var(--green)}.st-dibatalkan{color:var(--red)}
+
+  .login{max-width:420px;margin:70px auto;padding:26px}
+  .login h2{margin:0 0 16px;font-size:22px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  .login input{width:100%}
+  .err{color:var(--red);font-size:13px;margin-top:10px}
+  .ok{color:var(--green);font-size:13px}
+  .pct{color:var(--dim);font-size:12px}
+  .preview{font-size:13px;color:var(--muted);white-space:nowrap}
+  .preview s{opacity:.6}
+  .hidden{display:none !important}
 </style></head>
 <body>
+<div class="aurora"></div>
 
-<div id="login" class="box" hidden>
-  <h1>Login Admin</h1>
-  <label>Email</label>
-  <input id="email" type="email" autocomplete="username">
-  <label>Password</label>
-  <input id="pass" type="password" autocomplete="current-password">
-  <div style="margin-top:16px"><button id="btnLogin">Masuk</button></div>
-  <div id="loginMsg" class="msg"></div>
-</div>
+<header class="topbar glass hidden" id="topbar">
+  <div class="brand"><img src="image/logo-4ce.png" alt="4CE"></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-orders" aria-selected="true" data-tab="orders">Pesanan</button>
+    <button class="tab" role="tab" id="tab-prices" aria-selected="false" data-tab="prices">Harga</button>
+  </nav>
+  <button class="btn" id="btnLogout">Keluar</button>
+</header>
 
-<div id="app" class="wrap" hidden>
-  <div class="top">
-    <h1 style="margin:0">Daftar Order</h1>
-    <div style="display:flex;gap:8px">
-      <button class="ghost" id="btnReload">Refresh</button>
-      <button class="ghost" id="btnLogout">Keluar</button>
+<!-- LOGIN -->
+<section class="login glass hidden" id="login">
+  <h2>Login Admin</h2>
+  <label for="email">Email</label>
+  <input class="txt" id="email" type="email" autocomplete="username">
+  <label for="pass">Password</label>
+  <input class="txt" id="pass" type="password" autocomplete="current-password">
+  <div style="margin-top:16px"><button class="btn primary" id="btnLogin">Masuk</button></div>
+  <div class="err" id="loginErr"></div>
+</section>
+
+<main id="app" class="hidden">
+
+  <!-- TAB PESANAN -->
+  <section class="panel glass" id="view-orders">
+    <div class="head">
+      <div>
+        <h2>Lacak Orderan</h2>
+        <div class="muted" id="count">Memuat...</div>
+      </div>
+      <input class="txt" id="search" type="search" placeholder="Cari nomor antrian, nama, atau nomor WA" autocomplete="off">
     </div>
-  </div>
-  <div id="notice" class="msg"></div>
-  <div style="overflow-x:auto">
-    <table>
-      <thead><tr>
-        <th>Antrian</th><th>Waktu</th><th>Paket</th><th>Skema</th><th>Total</th>
-        <th>Nickname</th><th>User ID</th><th>Server</th><th>Status</th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-</div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Antrian</th><th>Waktu</th><th>Nama</th><th>User ID</th><th>Server</th>
+          <th>No. WA</th><th>Paket</th><th>Total</th><th>Status</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="err" id="ordersErr"></div>
+  </section>
+
+  <!-- TAB HARGA -->
+  <section class="panel glass hidden" id="view-prices">
+    <div class="head">
+      <div>
+        <h2>Harga Paket</h2>
+        <div class="muted">Harga coret = per bintang × jumlah bintang. Harga paket = harga coret dikurangi diskon.</div>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Paket</th><th>Per bintang (Rp)</th><th>Jumlah bintang</th><th>Diskon (%)</th><th>Pratinjau</th><th></th>
+        </tr></thead>
+        <tbody id="priceRows"></tbody>
+      </table>
+    </div>
+    <div class="err" id="priceErr"></div>
+    <div class="ok" id="priceOk"></div>
+  </section>
+
+</main>
 
 <script>
+  const $ = id => document.getElementById(id);
+  const rupiah = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const digits = s => String(s ?? '').replace(/\D/g, '');
+
   const STATUS = ['menunggu', 'diterima', 'dikerjakan', 'selesai', 'dibatalkan'];
   const STATUS_LABEL = { menunggu: 'Menunggu', diterima: 'Diterima', dikerjakan: 'Dikerjakan', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
-  const rupiah = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
-  const $ = id => document.getElementById(id);
+  let orders = [];      // selalu urut: terbaru di atas
+  let packages = [];    // daftar paket untuk tab harga
+  let channel = null;
+  let freshId = null;
+
+  /* ---------- tampilan & tab ---------- */
+
+  function setTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+    $('view-orders').classList.toggle('hidden', name !== 'orders');
+    $('view-prices').classList.toggle('hidden', name !== 'prices');
+    if (name === 'prices') loadPrices();
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
 
   function showLogin() {
-    $('app').hidden = true;
-    $('login').hidden = false;
+    $('topbar').classList.add('hidden');
+    $('app').classList.add('hidden');
+    $('login').classList.remove('hidden');
   }
 
   function showApp() {
-    $('login').hidden = true;
-    $('app').hidden = false;
+    $('login').classList.add('hidden');
+    $('topbar').classList.remove('hidden');
+    $('app').classList.remove('hidden');
+    setTab('orders');
     loadOrders();
+    startRealtime();
   }
 
+  /* ---------- pesanan ---------- */
+
   async function loadOrders() {
-    $('notice').textContent = '';
-    $('rows').innerHTML = '<tr><td colspan="9">Memuat...</td></tr>';
+    $('ordersErr').textContent = '';
+    const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false });
+    if (error) { $('ordersErr').textContent = 'Gagal memuat pesanan: ' + error.message; return; }
+    orders = data || [];
+    renderOrders();
+  }
 
-    const { data, error } = await sb.from('orders')
-      .select('*')
-      .order('created_at', { ascending: false });
+  function matches(o, q) {
+    if (!q) return true;
+    const text = q.toLowerCase();
+    const qd = digits(q);
+    return (o.queue_no || '').toLowerCase().includes(text)
+      || (o.nickname || '').toLowerCase().includes(text)
+      || (qd && digits(o.phone).includes(qd));
+  }
 
+  function renderOrders() {
+    const q = $('search').value.trim();
+    const list = orders.filter(o => matches(o, q));
+
+    $('count').textContent = q
+      ? `${list.length} dari ${orders.length} pesanan cocok`
+      : `${orders.length} pesanan`;
+
+    if (!list.length) {
+      $('rows').innerHTML = `<tr><td colspan="9" class="muted">${orders.length ? 'Tidak ada yang cocok.' : 'Belum ada pesanan.'}</td></tr>`;
+      return;
+    }
+
+    $('rows').innerHTML = list.map(o => {
+      const wa = digits(o.phone);
+      const waLink = wa ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">${esc(o.phone)}</a>` : '-';
+      const sel = STATUS.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('');
+      const skema = o.scheme === 'per-star' ? `${o.stars} bintang` : 'Paket penuh';
+      return `
+        <tr data-id="${esc(o.id)}" class="${o.id === freshId ? 'fresh' : ''}">
+          <td class="q">${esc(o.queue_no)}</td>
+          <td class="muted">${new Date(o.created_at).toLocaleString('id-ID')}</td>
+          <td>${esc(o.nickname)}</td>
+          <td>${esc(o.user_id)}</td>
+          <td>${esc(o.server_id || '-')}</td>
+          <td>${waLink}</td>
+          <td>${esc(o.package)}<div class="muted">${esc(skema)}</div></td>
+          <td>${rupiah(o.total)}</td>
+          <td><select class="sel st-${o.status}" data-status>${sel}</select></td>
+        </tr>`;
+    }).join('');
+  }
+
+  $('search').addEventListener('input', renderOrders);
+
+  // ubah status dari tabel
+  $('rows').addEventListener('change', async e => {
+    if (!e.target.matches('[data-status]')) return;
+    const id = e.target.closest('tr').dataset.id;
+    const status = e.target.value;
+    const { error } = await sb.from('orders').update({ status }).eq('id', id);
     if (error) {
-      $('rows').innerHTML = '';
-      $('notice').textContent = 'Gagal memuat data: ' + error.message;
+      $('ordersErr').textContent = 'Gagal mengubah status: ' + error.message;
+      loadOrders();
       return;
     }
+    const o = orders.find(x => x.id === id);
+    if (o) o.status = status;
+    renderOrders();
+  });
 
-    if (!data.length) {
-      $('rows').innerHTML = '<tr><td colspan="9" class="muted">Belum ada order.</td></tr>';
-      return;
-    }
+  // pesanan baru & perubahan status masuk langsung tanpa refresh
+  function startRealtime() {
+    if (channel) return;
+    channel = sb.channel('orders-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
+        if (payload.eventType === 'INSERT') {
+          orders.unshift(payload.new);
+          freshId = payload.new.id;
+        } else if (payload.eventType === 'UPDATE') {
+          const i = orders.findIndex(o => o.id === payload.new.id);
+          if (i >= 0) orders[i] = payload.new; else orders.unshift(payload.new);
+        }
+        renderOrders();
+      })
+      .subscribe();
+  }
 
-    $('rows').innerHTML = data.map(o => `
-      <tr data-id="${o.id}">
-        <td><b>${o.queue_no}</b></td>
-        <td class="muted">${new Date(o.created_at).toLocaleString('id-ID')}</td>
-        <td>${o.package}</td>
-        <td>${o.scheme === 'per-star' ? `${o.stars} bintang` : 'Paket penuh'}</td>
-        <td>${rupiah(o.total)}</td>
-        <td>${o.nickname}</td>
-        <td>${o.user_id}</td>
-        <td>${o.server_id || '-'}</td>
-        <td>
-          <select class="st">
-            ${STATUS.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}
-          </select>
-        </td>
+  /* ---------- harga ---------- */
+
+  const short = n => {
+    if (n >= 1000000) return (n / 1000000).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + 'JT';
+    const k = n / 1000;
+    return (Number.isInteger(k) ? String(k) : k.toFixed(1).replace('.', ',')) + 'K';
+  };
+
+  function previewHtml(full, paket) {
+    return `<s>Rp${short(full)}</s> Rp${short(paket)}`;
+  }
+
+  async function loadPrices() {
+    $('priceErr').textContent = '';
+    $('priceOk').textContent = '';
+    const { data, error } = await sb.from('paket').select('*').order('sort_order');
+    if (error) { $('priceErr').textContent = 'Gagal memuat harga: ' + error.message; return; }
+    packages = data || [];
+    $('priceRows').innerHTML = packages.map(p => `
+      <tr data-id="${esc(p.id)}">
+        <td>${esc(p.name)}</td>
+        <td><input class="num" type="number" min="1" step="100" value="${p.per_star}" data-f="per_star"></td>
+        <td><input class="num" type="number" min="1" max="200" step="1" value="${p.bundle_stars}" data-f="bundle_stars"></td>
+        <td><input class="num" type="number" min="0" max="90" step="1" value="${p.discount_pct}" data-f="discount_pct"></td>
+        <td class="preview" data-preview>${previewHtml(p.per_star * p.bundle_stars, Math.round(p.per_star * p.bundle_stars * (100 - p.discount_pct) / 100))}</td>
+        <td><button class="btn primary" data-save>Simpan</button></td>
       </tr>`).join('');
   }
 
-  // ubah status langsung saat dropdown diganti
-  $('rows').addEventListener('change', async e => {
-    if (!e.target.classList.contains('st')) return;
+  // pratinjau langsung saat angka diubah
+  $('priceRows').addEventListener('input', e => {
     const tr = e.target.closest('tr');
-    const id = tr.dataset.id;
-    const status = e.target.value;
+    const v = f => Math.max(0, Number(tr.querySelector(`[data-f="${f}"]`).value) || 0);
+    const full = v('per_star') * v('bundle_stars');
+    const paket = Math.round(full * (100 - v('discount_pct')) / 100);
+    tr.querySelector('[data-preview]').innerHTML = previewHtml(full, paket);
+  });
 
-    const { error } = await sb.from('orders').update({ status }).eq('id', id);
+  $('priceRows').addEventListener('click', async e => {
+    if (!e.target.matches('[data-save]')) return;
+    const tr = e.target.closest('tr');
+    const btn = e.target;
+    const val = f => Number(tr.querySelector(`[data-f="${f}"]`).value);
+
+    const update = {
+      per_star: val('per_star'),
+      bundle_stars: val('bundle_stars'),
+      discount_pct: val('discount_pct')
+    };
+    if (!(update.per_star > 0) || !(update.bundle_stars > 0) || update.discount_pct < 0 || update.discount_pct > 90) {
+      $('priceErr').textContent = 'Cek lagi angkanya: harga > 0, jumlah bintang > 0, diskon 0–90%.';
+      return;
+    }
+
+    btn.disabled = true;
+    const { error } = await sb.from('paket').update(update).eq('id', tr.dataset.id);
+    btn.disabled = false;
 
     if (error) {
-      $('notice').className = 'msg';
-      $('notice').textContent = 'Gagal mengubah status: ' + error.message;
-      loadOrders();
+      $('priceErr').textContent = 'Gagal menyimpan: ' + error.message;
+      $('priceOk').textContent = '';
     } else {
-      $('notice').className = 'msg ok';
-      $('notice').textContent = 'Status diperbarui.';
+      $('priceErr').textContent = '';
+      $('priceOk').textContent = 'Tersimpan. Harga di website ikut berubah saat halaman dibuka ulang.';
     }
   });
 
+  /* ---------- login / logout ---------- */
+
   $('btnLogin').addEventListener('click', async () => {
-    $('loginMsg').textContent = '';
-    const { error } = await sb.auth.signInWithPassword({
-      email: $('email').value.trim(),
-      password: $('pass').value
-    });
-    if (error) $('loginMsg').textContent = 'Email atau password salah.';
+    $('loginErr').textContent = '';
+    const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+    if (error) $('loginErr').textContent = 'Email atau password salah.';
     else showApp();
   });
-
   $('pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
-  $('btnReload').addEventListener('click', loadOrders);
+
   $('btnLogout').addEventListener('click', async () => {
+    if (channel) { await sb.removeChannel(channel); channel = null; }
     await sb.auth.signOut();
+    orders = [];
     showLogin();
   });
 
-  // cek sesi saat halaman dibuka
   (async () => {
     const { data } = await sb.auth.getSession();
     if (data.session) showApp(); else showLogin();

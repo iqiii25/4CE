@@ -12,6 +12,7 @@
   <script src="motion.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supa.js"></script>
+  <script src="pricing.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -451,6 +452,15 @@
             </div>
             <small class="field-hint">User ID dan Server ID ada di profil game, formatnya 123456789 (1234). Jangan kirim password akun di halaman ini. Detail login dibicarakan langsung dengan admin setelah order dikonfirmasi.</small>
 
+            <div class="field">
+              <label for="wa-phone">Nomor WA kamu</label>
+              <div class="input-wrap">
+                <input id="wa-phone" name="wa-phone" type="tel" maxlength="16" placeholder="Contoh: 081234567890" inputmode="tel" autocomplete="tel" aria-describedby="wa-phone-msg">
+                <span class="ok-mark" aria-hidden="true">✓</span>
+              </div>
+              <div class="collapse msg" data-open="false"><div class="collapse-inner"><p class="msg-text" id="wa-phone-msg" aria-live="polite"></p></div></div>
+            </div>
+
             <label class="check"><input type="checkbox" id="remember" checked> Ingat nickname dan ID di perangkat ini untuk order berikutnya</label>
 
             <div class="step-actions">
@@ -469,6 +479,7 @@
               <div><dt>Skema</dt><dd id="rv-mode"></dd></div>
               <div><dt>Nickname</dt><dd id="rv-nick"></dd></div>
               <div><dt>User ID</dt><dd id="rv-id"></dd></div>
+              <div><dt>No. WA</dt><dd id="rv-phone"></dd></div>
             </dl>
 
             <div class="pay-box">
@@ -758,7 +769,8 @@
       const fields = {
         name: { el: $('#player-name'), rule: v => v.trim().length >= 2 ? '' : 'Isi nickname minimal 2 karakter.' },
         uid:  { el: $('#game-id'),     rule: v => /^\d{5,15}$/.test(v.trim()) ? '' : 'User ID harus angka saja, 5–15 digit.' },
-        sid:  { el: $('#server-id'),   rule: v => v.trim() === '' || /^\d{1,6}$/.test(v.trim()) ? '' : 'Server ID harus angka saja, maksimal 6 digit.' }
+        sid:  { el: $('#server-id'),   rule: v => v.trim() === '' || /^\d{1,6}$/.test(v.trim()) ? '' : 'Server ID harus angka saja, maksimal 6 digit.' },
+        phone: { el: $('#wa-phone'),    rule: v => /^(0|62)[0-9]{9,13}$/.test(v.replace(/[\s-]/g, '')) ? '' : 'Nomor WA harus diawali 08 atau 62, 10–15 digit.' }
       };
 
       const touched = new Set();
@@ -795,7 +807,7 @@
         try {
           if (remember.checked) {
             localStorage.setItem(STORE_KEY, JSON.stringify({
-              name: fields.name.el.value, uid: fields.uid.el.value, sid: fields.sid.el.value
+              name: fields.name.el.value, uid: fields.uid.el.value, sid: fields.sid.el.value, phone: fields.phone.el.value
             }));
           } else {
             localStorage.removeItem(STORE_KEY);
@@ -825,6 +837,7 @@
           fields.name.el.value = saved.name || '';
           fields.uid.el.value = saved.uid || '';
           fields.sid.el.value = saved.sid || '';
+          fields.phone.el.value = saved.phone || '';
           Object.keys(fields).forEach(k => check(k, false));
         }
       } catch (_) {}
@@ -877,6 +890,7 @@
         $('#rv-nick').textContent = fields.name.el.value.trim();
         const sid = fields.sid.el.value.trim();
         $('#rv-id').textContent = fields.uid.el.value.trim() + (sid ? ` (${sid})` : '');
+        $('#rv-phone').textContent = fields.phone.el.value.trim();
       }
 
       async function goTo(n) {
@@ -1043,7 +1057,8 @@
             p_total: total,
             p_nickname: fields.name.el.value.trim(),
             p_user_id: fields.uid.el.value.trim(),
-            p_server_id: sid === 'Belum diisi' ? '' : sid
+            p_server_id: sid === 'Belum diisi' ? '' : sid,
+            p_phone: fields.phone.el.value.replace(/[\s-]/g, '')
           });
           if (error) throw error;
           queue = data;
@@ -1061,6 +1076,7 @@
           'Metode pembayaran: QRIS',
           `Nickname: ${fields.name.el.value.trim()}`,
           `User ID: ${fields.uid.el.value.trim()}`,
+          `No. WA: ${fields.phone.el.value.replace(/[\s-]/g, '')}`,
           `Server ID: ${sid}`,
           '',
           'Mohon konfirmasi nominal final sebelum saya membayar.'
@@ -1108,7 +1124,32 @@
       applyStepUI();
       syncInds(true);
 
+      // harga dari tabel paket (diedit admin): dipasang setelah halaman siap
+      async function loadPaket() {
+        const rows = await Pricing.load();
+        if (!rows) return;
+        const byId = Object.fromEntries(rows.map(r => [r.id, r]));
+
+        Object.entries(packages).forEach(([key, p]) => {
+          const r = byId[key];
+          if (!r) return;
+          p.perStar = r.perStar;
+          p.bundleStars = r.bundle;
+          p.fixed = r.paket;
+          p.fixedListed = true;
+        });
+
+        $$('#opt-grid .opt').forEach(label => {
+          const p = packages[label.querySelector('input').value];
+          label.querySelector('.opt-price').textContent = fmt(packageTotal(p));
+          label.querySelector('.opt-sub').textContent = `${fmt(p.perStar)} / bintang`;
+        });
+
+        updateAll();
+      }
+
       ready = true;
+      loadPaket();
     })();
   </script>
 </body>
