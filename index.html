@@ -1907,6 +1907,28 @@ nav a.nav-cta:active{
 }
 
 
+
+/* tombol Lacak: versi outline, di sebelah tombol Bayar */
+nav a.nav-track{
+  flex-shrink:0;
+  padding:9px 18px;
+  color:var(--text-primary,#f4f5fb);
+  font-weight:600;
+  border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.04);
+  transition:background .3s,border-color .3s,transform .5s var(--spring);
+}
+nav a.nav-track:hover{
+  background:rgba(255,255,255,.12);
+  border-color:rgba(255,255,255,.5);
+  transform:translateY(-2px);
+}
+nav a.nav-track:active{transform:scale(.95)}
+nav .nav-track + .nav-cta{margin-left:8px}
+@media (max-width:860px){
+  nav a.nav-track{padding:8px 12px;font-size:11px}
+}
+
 /* grid harga: baris nggak melar waktu tingginya dianimasikan */
 .price-grid{
   align-content:start;
@@ -2058,6 +2080,7 @@ footer .motion-row{
 
   </ul>
 
+  <a class="nav-track" href="lacak.html">Lacak</a>
   <a class="nav-cta" href="payment.html">Bayar</a>
 
 </nav>
