@@ -7,7 +7,7 @@ alter table public.orders add column if not exists phone text;
 
 alter table public.orders drop constraint if exists orders_phone_check;
 alter table public.orders add constraint orders_phone_check
-  check (phone is null or phone ~ '^(0|62)[0-9]{9,13}$');
+  check (phone is null or phone ~ '^(08|62)[0-9]{8,13}$');
 
 -- 2. fungsi buat_order sekarang nerima nomor WA (versi lama dihapus)
 drop function if exists public.buat_order(text, text, int, int, text, text, text);

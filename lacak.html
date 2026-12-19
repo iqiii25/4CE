@@ -12,6 +12,7 @@
   :root{--text:#f4f5fb;--muted:#9a9fbd;--dim:#6d7295;--line:rgba(255,255,255,.14);--glass:rgba(255,255,255,.06);--cyan:#22d3ee;--red:#ff7a90;--green:#7fe0a8;--amber:#ffcf7d}
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%;background:#0a0b1a;color:var(--text);font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif}
+  body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
   h1,h2,.q{font-family:'Space Grotesk',Arial,sans-serif}
   button,input{font:inherit}
   .aurora{position:fixed;inset:-8%;z-index:-1;background:
@@ -25,7 +26,7 @@
   header a{color:var(--text);text-decoration:none;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:100px;border:1px solid var(--line)}
   header a:hover{background:rgba(255,255,255,.1)}
 
-  main{width:min(560px,calc(100% - 28px));margin:26px auto 60px}
+  main{width:min(560px,calc(100% - 28px));margin:26px auto 0;flex:1 0 auto}
   .card{padding:clamp(20px,4vw,30px)}
   .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--cyan);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
   .eyebrow::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px 2px var(--cyan)}
@@ -74,7 +75,7 @@
   .upd{color:var(--dim);font-size:12.5px;margin-top:18px}
   .wa{display:inline-flex;margin-top:16px;padding:11px 16px;border-radius:12px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
   .wa:hover{background:rgba(255,255,255,.08)}
-  .foot{text-align:center;color:var(--dim);font-size:12.5px;margin-top:22px}
+  .foot{text-align:center;color:var(--dim);font-size:12.5px;margin:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));flex:0 0 auto}
 
   @media (max-width:420px){
     header{padding:8px 12px}
@@ -106,8 +107,9 @@
     <div id="out" aria-live="polite"></div>
   </section>
 
-  <p class="foot">Ada kendala? <a href="https://wa.me/6285178092826" target="_blank" rel="noopener" style="color:var(--text)">Chat admin 4CE</a></p>
 </main>
+
+  <footer class="foot">Ada kendala? <a href="https://wa.me/6285178092826" target="_blank" rel="noopener" style="color:var(--text)">Chat admin 4CE</a></footer>
 
 <script>
   const $ = id => document.getElementById(id);
